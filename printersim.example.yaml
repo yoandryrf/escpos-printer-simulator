@@ -1,4 +1,4 @@
-http: ":8080"
+http: "127.0.0.1:8080"   # only this machine; use ":8080" to open it to the network
 jobs_dir: ./jobs
 retention: { count: 500, age: 72h }
 console_render: false
