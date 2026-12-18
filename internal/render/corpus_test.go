@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"printersim/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
 )
 
 // TestCorpus renders every ticket in $PRINTERSIM_CORPUS as text and image; it fails on panics.

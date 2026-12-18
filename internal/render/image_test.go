@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"printersim/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
 )
 
 // draw renders a raw ESC/POS string on 80 mm paper.

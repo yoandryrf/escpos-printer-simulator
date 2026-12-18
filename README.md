@@ -12,6 +12,12 @@ paper-out, cover-open and network failures, and shows every receipt in a web UI 
 ## Install
 
 ```sh
+go install github.com/yoandryrf/network-printer-simulator/cmd/printersim@latest
+```
+
+Or from a clone:
+
+```sh
 go build -o printersim ./cmd/printersim
 ```
 

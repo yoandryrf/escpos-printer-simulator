@@ -14,11 +14,11 @@ import (
 	"strings"
 	"time"
 
-	"printersim/internal/escpos"
-	"printersim/internal/events"
-	"printersim/internal/jobstore"
-	"printersim/internal/printer"
-	"printersim/internal/render"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/events"
+	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
+	"github.com/yoandryrf/network-printer-simulator/internal/printer"
+	"github.com/yoandryrf/network-printer-simulator/internal/render"
 )
 
 //go:embed static

@@ -30,7 +30,7 @@ Escaneo de los 6610 `.bin` (0.1–110 KB):
 
 ## 3. Tecnología
 
-- Go 1.27, sin CGO, un binario: `printersim`. Módulo Go: `printersim`.
+- Go 1.27, sin CGO, un binario: `printersim`. Módulo Go: `github.com/yoandryrf/network-printer-simulator`.
 - UI embebida con `embed`. HTML + JS + CSS sin paso de build ni framework.
 - Dependencias (todas puro Go):
   - `golang.org/x/text/encoding/charmap` — code pages.

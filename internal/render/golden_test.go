@@ -8,7 +8,7 @@ import (
 	"strings"
 	"testing"
 
-	"printersim/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
 )
 
 var update = flag.Bool("update", false, "rewrite golden files")

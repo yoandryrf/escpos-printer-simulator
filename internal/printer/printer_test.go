@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"printersim/internal/config"
-	"printersim/internal/events"
-	"printersim/internal/jobstore"
+	"github.com/yoandryrf/network-printer-simulator/internal/config"
+	"github.com/yoandryrf/network-printer-simulator/internal/events"
+	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
 )
 
 // newTestPrinter starts a printer on 127.0.0.1:<random port>; mod may adjust the config first.

@@ -12,13 +12,13 @@ import (
 	"syscall"
 	"time"
 
-	"printersim/internal/config"
-	"printersim/internal/escpos"
-	"printersim/internal/events"
-	"printersim/internal/jobstore"
-	"printersim/internal/printer"
-	rendertext "printersim/internal/render"
-	"printersim/internal/web"
+	"github.com/yoandryrf/network-printer-simulator/internal/config"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/events"
+	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
+	"github.com/yoandryrf/network-printer-simulator/internal/printer"
+	rendertext "github.com/yoandryrf/network-printer-simulator/internal/render"
+	"github.com/yoandryrf/network-printer-simulator/internal/web"
 )
 
 func main() {

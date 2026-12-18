@@ -10,9 +10,9 @@ import (
 	"sync/atomic"
 	"time"
 
-	"printersim/internal/config"
-	"printersim/internal/events"
-	"printersim/internal/jobstore"
+	"github.com/yoandryrf/network-printer-simulator/internal/config"
+	"github.com/yoandryrf/network-printer-simulator/internal/events"
+	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
 )
 
 const maxQueue = 64

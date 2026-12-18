@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"printersim/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
 )
 
 // rowSpan returns the first and last black x in row y.

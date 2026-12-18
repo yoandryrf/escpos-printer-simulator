@@ -8,9 +8,9 @@ import (
 	"sync"
 	"time"
 
-	"printersim/internal/escpos"
-	"printersim/internal/events"
-	"printersim/internal/jobstore"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/events"
+	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
 )
 
 const maxWarnings = 100

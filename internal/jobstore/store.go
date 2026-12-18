@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"printersim/internal/events"
+	"github.com/yoandryrf/network-printer-simulator/internal/events"
 )
 
 // Status is the lifecycle state of a job.

@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"printersim/internal/config"
-	"printersim/internal/jobstore"
+	"github.com/yoandryrf/network-printer-simulator/internal/config"
+	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
 )
 
 func ptr[T any](v T) *T { return &v }

@@ -9,7 +9,7 @@ import (
 	"testing"
 	"time"
 
-	"printersim/internal/jobstore"
+	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
 )
 
 func TestFailureRefuseAndRecover(t *testing.T) {

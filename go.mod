@@ -1,4 +1,4 @@
-module printersim
+module github.com/yoandryrf/network-printer-simulator
 
 go 1.27.1
 

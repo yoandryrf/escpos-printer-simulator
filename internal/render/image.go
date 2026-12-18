@@ -7,7 +7,7 @@ import (
 	"image/color"
 	"image/png"
 
-	"printersim/internal/escpos"
+	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
 )
 
 var palette = color.Palette{color.White, color.Black}

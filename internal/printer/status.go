@@ -1,6 +1,6 @@
 package printer
 
-import "printersim/internal/config"
+import "github.com/yoandryrf/network-printer-simulator/internal/config"
 
 // fixedBits are bits 1 and 4, always set in DLE EOT replies.
 const fixedBits = 0x12
