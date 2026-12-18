@@ -1,0 +1,130 @@
+// Package escpos decodes ESC/POS byte streams into typed operations. It has no I/O and no global state.
+package escpos
+
+// Kind identifies what an Op does.
+type Kind string
+
+const (
+	KindInit        Kind = "init"
+	KindText        Kind = "text"
+	KindLF          Kind = "lf"
+	KindFeedLines   Kind = "feed_lines"
+	KindFeedDots    Kind = "feed_dots"
+	KindStyle       Kind = "style"
+	KindConfig      Kind = "config"
+	KindTab         Kind = "tab"
+	KindCut         Kind = "cut"
+	KindImage       Kind = "image"
+	KindDefineImage Kind = "define_image"
+	KindBarcode     Kind = "barcode"
+	KindQR          Kind = "qr"
+	KindDrawerKick  Kind = "drawer_kick"
+	KindBeep        Kind = "beep"
+	KindStatusQuery Kind = "status_query"
+	KindASB         Kind = "asb"
+	KindRealtime    Kind = "realtime_request"
+	KindUnknown     Kind = "unknown"
+)
+
+// Style is the full character/print state. Ops that carry a Style carry the state after the op.
+type Style struct {
+	Font          int   `json:"font"`
+	Bold          bool  `json:"bold"`
+	Underline     int   `json:"underline"`
+	DoubleStrike  bool  `json:"double_strike"`
+	Reverse       bool  `json:"reverse"`
+	UpsideDown    bool  `json:"upside_down"`
+	Width         int   `json:"width"`
+	Height        int   `json:"height"`
+	Justify       int   `json:"justify"`
+	LineSpacing   int   `json:"line_spacing"`
+	CodePage      int   `json:"code_page"`
+	Charset       int   `json:"charset"`
+	Tabs          []int `json:"tabs"`
+	BarcodeHeight int   `json:"barcode_height"`
+	BarcodeWidth  int   `json:"barcode_width"`
+	HRIPos        int   `json:"hri_pos"`
+	HRIFont       int   `json:"hri_font"`
+}
+
+// DefaultStyle is the state after power-on or ESC @. Nil Tabs means the default stop every 8 columns.
+func DefaultStyle() Style {
+	return Style{Width: 1, Height: 1, LineSpacing: 30, BarcodeHeight: 162, BarcodeWidth: 3}
+}
+
+// Image is a 1-bit bitmap. Bits are row-major, MSB first, stride (Width+7)/8.
+type Image struct {
+	Source string `json:"source"`
+	Width  int    `json:"width"`
+	Height int    `json:"height"`
+	ScaleX int    `json:"scale_x"`
+	ScaleY int    `json:"scale_y"`
+	Inline bool   `json:"inline,omitempty"`
+	Sum    string `json:"sum"`
+	Bits   []byte `json:"-"`
+}
+
+// At reports whether dot (x, y) is black.
+func (im *Image) At(x, y int) bool {
+	return im.Bits[y*((im.Width+7)/8)+x/8]&(0x80>>(x%8)) != 0
+}
+
+// Barcode is a 1D barcode with the settings in force when it was printed.
+type Barcode struct {
+	Type        string `json:"type"`
+	Data        string `json:"data"`
+	Height      int    `json:"height"`
+	ModuleWidth int    `json:"module_width"`
+	HRIPos      int    `json:"hri_pos"`
+	HRIFont     int    `json:"hri_font"`
+}
+
+// QR is a stored QR symbol at print time.
+type QR struct {
+	Data  string `json:"data"`
+	Model int    `json:"model"`
+	Size  int    `json:"size"`
+	EC    string `json:"ec"`
+}
+
+type Kick struct {
+	Pin   int `json:"pin"`
+	OnMs  int `json:"on_ms"`
+	OffMs int `json:"off_ms"`
+}
+
+type Beep struct {
+	Times int `json:"times"`
+	Ms    int `json:"ms"`
+}
+
+type Cut struct {
+	Partial  bool `json:"partial"`
+	FeedDots int  `json:"feed_dots"`
+}
+
+// Query is a status request the printer must answer on the socket.
+type Query struct {
+	Kind string `json:"kind"`
+	N    int    `json:"n"`
+}
+
+// Op is one decoded command or text run. Hex holds at most the first 32 bytes; Len is the full length.
+type Op struct {
+	Kind    Kind     `json:"kind"`
+	Name    string   `json:"name"`
+	Offset  int      `json:"offset"`
+	Len     int      `json:"len"`
+	Hex     string   `json:"hex"`
+	Text    string   `json:"text,omitempty"`
+	N       int      `json:"n,omitempty"`
+	Style   *Style   `json:"style,omitempty"`
+	Image   *Image   `json:"image,omitempty"`
+	Barcode *Barcode `json:"barcode,omitempty"`
+	QR      *QR      `json:"qr,omitempty"`
+	Kick    *Kick    `json:"kick,omitempty"`
+	Beep    *Beep    `json:"beep,omitempty"`
+	Cut     *Cut     `json:"cut,omitempty"`
+	Query   *Query   `json:"query,omitempty"`
+	Warning string   `json:"warning,omitempty"`
+}

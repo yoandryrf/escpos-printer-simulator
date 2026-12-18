@@ -1,0 +1,61 @@
+:root {
+  --bg: #f4f4f2; --surface: #ffffff; --text: #1d1d1b; --muted: #6b6b66; --border: #dcdcd6;
+  --accent: #2f5bd3; --ok: #1e7a3c; --bad: #b3261e; --warn: #8a5a00; --paper-shadow: 0 1px 4px rgb(0 0 0 / .18);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #161615; --surface: #20201e; --text: #ececea; --muted: #a3a39d; --border: #3a3a36;
+    --accent: #8aa8ff; --ok: #6fcf8f; --bad: #ff8a80; --warn: #e8b85c; --paper-shadow: 0 1px 6px rgb(0 0 0 / .6);
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.4 system-ui, sans-serif; }
+.top { display: flex; gap: 12px; align-items: center; padding: 10px 16px; border-bottom: 1px solid var(--border); background: var(--surface); position: sticky; top: 0; z-index: 1; }
+.top h1 { font-size: 16px; margin: 0; }
+.filter { margin-left: auto; }
+main { display: grid; grid-template-columns: 300px 1fr; gap: 16px; padding: 16px; align-items: start; }
+@media (max-width: 800px) { main { grid-template-columns: 1fr; } }
+.printer, .job { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; padding: 12px; margin-bottom: 12px; min-width: 0; }
+.printer header, .job header { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.printer h2 { font-size: 15px; margin: 0 auto 0 0; }
+fieldset { border: 1px solid var(--border); border-radius: 6px; margin: 8px 0; padding: 6px 10px; display: grid; gap: 4px; }
+legend { color: var(--muted); font-size: 12px; }
+label { display: flex; gap: 6px; align-items: center; }
+input, select, button { font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 2px 6px; }
+button { cursor: pointer; }
+.meta { color: var(--muted); margin: 4px 0; font-size: 12px; overflow-wrap: anywhere; }
+.pill { font-size: 12px; padding: 1px 8px; border-radius: 999px; border: 1px solid var(--border); }
+.ok, .st-printed { color: var(--ok); border-color: currentColor; }
+.bad, .st-aborted { color: var(--bad); border-color: currentColor; }
+.warn, .st-held, .st-receiving { color: var(--warn); border-color: currentColor; }
+.ev { color: var(--accent); border-color: currentColor; }
+.err { color: var(--bad); font-size: 12px; }
+.row { display: flex; gap: 8px; align-items: center; }
+.hint pre { white-space: pre-wrap; font-size: 11px; background: var(--bg); padding: 6px; border-radius: 4px; }
+.tabs { display: flex; gap: 6px; margin: 8px 0; flex-wrap: wrap; }
+.tabs [aria-selected="true"] { border-color: var(--accent); color: var(--accent); }
+.tabs a { color: var(--accent); align-self: center; }
+.panel { overflow-x: auto; }
+.paper { display: block; box-sizing: border-box; padding: 12px; background: #fff; box-shadow: var(--paper-shadow); image-rendering: pixelated; max-width: 100%; height: auto; }
+.paper.w80 { width: 600px; }
+.paper.w58 { width: 408px; }
+.cmds { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; }
+@media (max-width: 1100px) { .cmds { grid-template-columns: 1fr; } }
+table { border-collapse: collapse; font-size: 12px; width: 100%; }
+td, th { border-bottom: 1px solid var(--border); padding: 2px 6px; text-align: left; vertical-align: top; }
+tr.warn td { color: var(--warn); }
+code, pre { font: 12px/1.35 ui-monospace, Menlo, Consolas, monospace; }
+code { overflow-wrap: anywhere; }
+.hex, .text { margin: 0; max-height: 480px; overflow: auto; background: var(--bg); padding: 8px; border-radius: 4px; }
+.empty, .receiving { color: var(--muted); }
+dialog { width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 8px; }
+dialog::backdrop { background: rgb(0 0 0 / .45); }
+dialog > header { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--surface); }
+dialog > header h2 { font-size: 16px; margin: 0 auto 0 0; }
+#help-body { padding: 4px 16px 16px; }
+#help-body h3 { font-size: 15px; margin: 16px 0 6px; }
+#help-body h4 { font-size: 14px; margin: 12px 0 4px; }
+#help-body p, #help-body ul, #help-body ol { margin: 4px 0; }
+#help-body li { margin: 2px 0; }

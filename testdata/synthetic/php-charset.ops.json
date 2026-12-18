@@ -1,0 +1,159 @@
+[
+ {
+  "kind": "init",
+  "name": "ESC @ initialize",
+  "offset": 0,
+  "len": 2,
+  "hex": "1b40",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "style",
+  "name": "ESC t 19 code page",
+  "offset": 2,
+  "len": 3,
+  "hex": "1b7413",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 19,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "text",
+  "name": "text",
+  "offset": 5,
+  "len": 15,
+  "hex": "50726563696f3a2035d5204e69a46f",
+  "text": "Precio: 5€ Niño",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 19,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 20,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "style",
+  "name": "ESC t 16 code page",
+  "offset": 21,
+  "len": 3,
+  "hex": "1b7410",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 16,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "text",
+  "name": "text",
+  "offset": 24,
+  "len": 6,
+  "hex": "436166e92080",
+  "text": "Café €",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 16,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 30,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "cut",
+  "name": "GS V 65 feed and cut",
+  "offset": 31,
+  "len": 4,
+  "hex": "1d564103",
+  "cut": {
+   "partial": false,
+   "feed_dots": 3
+  }
+ }
+]

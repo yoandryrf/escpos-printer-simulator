@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>printersim</title>
+  <link rel="stylesheet" href="app.css">
+</head>
+<body>
+  <header class="top">
+    <h1>printersim</h1>
+    <span id="conn" class="pill"></span>
+    <label class="filter"><span data-i18n="show"></span>
+      <select id="filter"><option value="" data-i18n="allPrinters"></option></select>
+    </label>
+    <select id="lang" data-i18n-aria="language">
+      <option value="es">ES</option>
+      <option value="en">EN</option>
+    </select>
+    <button type="button" id="help-open" data-i18n="help"></button>
+  </header>
+  <main>
+    <aside id="printers" data-i18n-aria="printers"></aside>
+    <section data-i18n-aria="jobs">
+      <p class="empty" id="empty" data-i18n="noJobs"></p>
+      <div id="joblist"></div>
+    </section>
+  </main>
+  <dialog id="help" aria-labelledby="help-title">
+    <header>
+      <h2 id="help-title" data-i18n="helpTitle"></h2>
+      <button type="button" id="help-close" data-i18n="close"></button>
+    </header>
+    <div id="help-body"></div>
+  </dialog>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

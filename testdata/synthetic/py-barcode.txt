@@ -1,0 +1,9 @@
+        [BARCODE EAN13 "4006381333931"]
+          [BARCODE CODE128 "{BPY-128"]
+
+
+
+
+
+
+                 ---- CUT ----

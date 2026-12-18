@@ -1,0 +1,11 @@
+# Built binary
+/printersim
+
+# Jobs captured by the simulator
+jobs/
+
+# Local dependencies for the fixture generators
+testdata/gen/py/.venv/
+testdata/gen/php/vendor/
+
+.DS_Store

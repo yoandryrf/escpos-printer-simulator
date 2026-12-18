@@ -1,0 +1,55 @@
+[
+ {
+  "kind": "image",
+  "name": "GS v 0 raster image 512x80",
+  "offset": 0,
+  "len": 5128,
+  "hex": "1d76300040005000000000000000000000000000000000000000000000000000…",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  },
+  "image": {
+   "source": "GS v 0",
+   "width": 512,
+   "height": 80,
+   "scale_x": 1,
+   "scale_y": 1,
+   "sum": "97e183d1"
+  }
+ },
+ {
+  "kind": "feed_lines",
+  "name": "ESC d 6 feed lines",
+  "offset": 5128,
+  "len": 3,
+  "hex": "1b6406",
+  "n": 6
+ },
+ {
+  "kind": "cut",
+  "name": "GS V full cut",
+  "offset": 5131,
+  "len": 3,
+  "hex": "1d5600",
+  "cut": {
+   "partial": false,
+   "feed_dots": 0
+  }
+ }
+]

@@ -1,0 +1,62 @@
+[
+ {
+  "kind": "init",
+  "name": "ESC @ initialize",
+  "offset": 0,
+  "len": 2,
+  "hex": "1b40",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "image",
+  "name": "GS v 0 raster image 200x80",
+  "offset": 2,
+  "len": 2008,
+  "hex": "1d76300019005000ffffffffffffffffffffffffffffffffffffffffffffffff…",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  },
+  "image": {
+   "source": "GS v 0",
+   "width": 200,
+   "height": 80,
+   "scale_x": 1,
+   "scale_y": 1,
+   "sum": "1ba528f9"
+  }
+ }
+]

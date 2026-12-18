@@ -1,0 +1,165 @@
+[
+ {
+  "kind": "style",
+  "name": "ESC 3 16 line spacing",
+  "offset": 0,
+  "len": 3,
+  "hex": "1b3310",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 16,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 512x24",
+  "offset": 3,
+  "len": 1541,
+  "hex": "1b2a210002000000000000000000000000000000000000000000000000000000…",
+  "image": {
+   "source": "ESC *",
+   "width": 512,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "f8b0b322"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 1544,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 512x24",
+  "offset": 1545,
+  "len": 1541,
+  "hex": "1b2a210002000000000000000000000000000000000000000000000000000000…",
+  "image": {
+   "source": "ESC *",
+   "width": 512,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "ba9066a3"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 3086,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 512x24",
+  "offset": 3087,
+  "len": 1541,
+  "hex": "1b2a210002000000000000000000000000000000000000000000000000000000…",
+  "image": {
+   "source": "ESC *",
+   "width": 512,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "59681c8f"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 4628,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 512x24",
+  "offset": 4629,
+  "len": 1541,
+  "hex": "1b2a210002000000000000000000000000000000000000000000000000000000…",
+  "image": {
+   "source": "ESC *",
+   "width": 512,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "ec662ff2"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 6170,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "style",
+  "name": "ESC 2 default line spacing",
+  "offset": 6171,
+  "len": 2,
+  "hex": "1b32",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "feed_lines",
+  "name": "ESC d 6 feed lines",
+  "offset": 6173,
+  "len": 3,
+  "hex": "1b6406",
+  "n": 6
+ },
+ {
+  "kind": "cut",
+  "name": "GS V full cut",
+  "offset": 6176,
+  "len": 3,
+  "hex": "1d5600",
+  "cut": {
+   "partial": false,
+   "feed_dots": 0
+  }
+ }
+]

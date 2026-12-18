@@ -1,0 +1,147 @@
+package escpos
+
+import (
+	"encoding/hex"
+	"fmt"
+)
+
+// Decoder turns a byte stream into Ops incrementally. Feed may be called with arbitrary chunks;
+// commands split across chunks are completed on the next Feed. Not safe for concurrent use.
+type Decoder struct {
+	buf        []byte
+	off        int
+	st         Style
+	qr         QR
+	downloaded *Image
+	graphics   *Image
+}
+
+// NewDecoder returns a decoder in power-on state.
+func NewDecoder() *Decoder {
+	d := &Decoder{}
+	d.reset()
+	return d
+}
+
+// Decode decodes a complete job.
+func Decode(data []byte) []Op {
+	d := NewDecoder()
+	return append(d.Feed(data), d.Close()...)
+}
+
+// reset restores power-on state (ESC @). Downloaded images survive, matching lenient printers.
+func (d *Decoder) reset() {
+	d.st = DefaultStyle()
+	d.qr = QR{Model: 2, Size: 3, EC: "L"}
+}
+
+// Feed appends p and returns every op that is now complete.
+func (d *Decoder) Feed(p []byte) []Op {
+	d.buf = append(d.buf, p...)
+	return d.run(false)
+}
+
+// Close flushes pending text and reports a command left incomplete at end of job.
+func (d *Decoder) Close() []Op { return d.run(true) }
+
+// run decodes as much of d.buf as possible. With final, incomplete data becomes a warning op.
+func (d *Decoder) run(final bool) []Op {
+	var ops []Op
+	i := 0
+	for i < len(d.buf) {
+		n, op := d.safeStep(d.buf[i:], final)
+		if n == 0 {
+			if final {
+				rest := d.buf[i:]
+				ops = append(ops, d.finish(Op{Kind: KindUnknown, Name: "truncated command",
+					Warning: fmt.Sprintf("job ended inside a command (%d bytes left)", len(rest))}, rest, i))
+				i = len(d.buf)
+			}
+			break
+		}
+		if op != nil {
+			ops = append(ops, d.finish(*op, d.buf[i:i+n], i))
+		}
+		i += n
+	}
+	d.off += i
+	d.buf = append(d.buf[:0:0], d.buf[i:]...)
+	return ops
+}
+
+// finish sets position fields of op from its raw bytes.
+func (d *Decoder) finish(op Op, raw []byte, i int) Op {
+	op.Offset = d.off + i
+	op.Len = len(raw)
+	if len(raw) > 32 {
+		op.Hex = hex.EncodeToString(raw[:32]) + "…"
+	} else {
+		op.Hex = hex.EncodeToString(raw)
+	}
+	return op
+}
+
+// safeStep runs step and converts a panic into a 1-byte warning op, so bad input never crashes a job.
+func (d *Decoder) safeStep(b []byte, final bool) (n int, op *Op) {
+	defer func() {
+		if r := recover(); r != nil {
+			n, op = 1, &Op{Kind: KindUnknown, Name: "decoder error", Warning: fmt.Sprintf("internal decoder error: %v", r)}
+		}
+	}()
+	return d.step(b, final)
+}
+
+// step decodes one command or text run at b[0]. It returns n == 0 when more bytes are needed,
+// and a nil op for bytes that are consumed silently.
+func (d *Decoder) step(b []byte, final bool) (int, *Op) {
+	switch c := b[0]; {
+	case c == 0x00 || c == 0x0D:
+		return 1, nil
+	case c == 0x0A:
+		return 1, &Op{Kind: KindLF, Name: "LF"}
+	case c == 0x09:
+		return 1, &Op{Kind: KindTab, Name: "HT"}
+	case c == 0x1B:
+		return d.esc(b, final)
+	case c == 0x1D:
+		return d.gs(b, final)
+	case c == 0x10:
+		return d.dle(b)
+	case c == 0x1C:
+		return d.fs(b)
+	case c < 0x20:
+		return 1, warn(fmt.Sprintf("0x%02X", c), "unsupported control byte")
+	default:
+		return d.text(b, final)
+	}
+}
+
+// text consumes a run of printable bytes. The run waits for a terminator unless final,
+// so chunked and whole decoding give identical ops.
+func (d *Decoder) text(b []byte, final bool) (int, *Op) {
+	j := 0
+	for j < len(b) && b[j] >= 0x20 {
+		j++
+	}
+	if j == len(b) && !final {
+		return 0, nil
+	}
+	return j, &Op{Kind: KindText, Name: "text", Text: decodeText(b[:j], d.st.CodePage, d.st.Charset), Style: d.style()}
+}
+
+// style returns a copy of the current style.
+func (d *Decoder) style() *Style {
+	s := d.st
+	if d.st.Tabs != nil {
+		s.Tabs = append([]int{}, d.st.Tabs...)
+	}
+	return &s
+}
+
+// styleOp returns a style op carrying the current style.
+func (d *Decoder) styleOp(name string) *Op { return &Op{Kind: KindStyle, Name: name, Style: d.style()} }
+
+// warn returns an unknown op with a warning.
+func warn(name, msg string) *Op {
+	return &Op{Kind: KindUnknown, Name: name, Warning: name + ": " + msg}
+}

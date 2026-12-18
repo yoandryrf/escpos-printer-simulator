@@ -1,0 +1,105 @@
+[
+ {
+  "kind": "init",
+  "name": "ESC @ initialize",
+  "offset": 0,
+  "len": 2,
+  "hex": "1b40",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "text",
+  "name": "text",
+  "offset": 2,
+  "len": 16,
+  "hex": "44726177657220616e64206665656473",
+  "text": "Drawer and feeds",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 18,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "drawer_kick",
+  "name": "ESC p drawer kick pin 2",
+  "offset": 19,
+  "len": 5,
+  "hex": "1b70303c78",
+  "kick": {
+   "pin": 2,
+   "on_ms": 120,
+   "off_ms": 240
+  }
+ },
+ {
+  "kind": "drawer_kick",
+  "name": "ESC p drawer kick pin 5",
+  "offset": 24,
+  "len": 5,
+  "hex": "1b70313c78",
+  "kick": {
+   "pin": 5,
+   "on_ms": 120,
+   "off_ms": 240
+  }
+ },
+ {
+  "kind": "feed_lines",
+  "name": "ESC d 3 feed lines",
+  "offset": 29,
+  "len": 3,
+  "hex": "1b6403",
+  "n": 3
+ },
+ {
+  "kind": "cut",
+  "name": "GS V 65 feed and cut",
+  "offset": 32,
+  "len": 4,
+  "hex": "1d564104",
+  "cut": {
+   "partial": false,
+   "feed_dots": 4
+  }
+ }
+]

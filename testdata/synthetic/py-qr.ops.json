@@ -1,0 +1,81 @@
+[
+ {
+  "kind": "config",
+  "name": "GS ( k QR model 2",
+  "offset": 0,
+  "len": 9,
+  "hex": "1d286b040031413200"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR module size 5",
+  "offset": 9,
+  "len": 8,
+  "hex": "1d286b0300314305"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR error level L",
+  "offset": 17,
+  "len": 8,
+  "hex": "1d286b0300314530"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR store 22 bytes",
+  "offset": 25,
+  "len": 30,
+  "hex": "1d286b190031503068747470733a2f2f6578616d706c652e636f6d2f7079"
+ },
+ {
+  "kind": "qr",
+  "name": "GS ( k print QR",
+  "offset": 55,
+  "len": 8,
+  "hex": "1d286b0300315130",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  },
+  "qr": {
+   "data": "https://example.com/py",
+   "model": 2,
+   "size": 5,
+   "ec": "L"
+  }
+ },
+ {
+  "kind": "feed_lines",
+  "name": "ESC d 6 feed lines",
+  "offset": 63,
+  "len": 3,
+  "hex": "1b6406",
+  "n": 6
+ },
+ {
+  "kind": "cut",
+  "name": "GS V full cut",
+  "offset": 66,
+  "len": 3,
+  "hex": "1d5600",
+  "cut": {
+   "partial": false,
+   "feed_dots": 0
+  }
+ }
+]

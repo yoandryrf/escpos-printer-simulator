@@ -1,0 +1,104 @@
+[
+ {
+  "kind": "drawer_kick",
+  "name": "ESC p drawer kick pin 2",
+  "offset": 0,
+  "len": 5,
+  "hex": "1b70003232",
+  "kick": {
+   "pin": 2,
+   "on_ms": 100,
+   "off_ms": 100
+  }
+ },
+ {
+  "kind": "beep",
+  "name": "ESC B beep x2",
+  "offset": 5,
+  "len": 4,
+  "hex": "1b420204",
+  "beep": {
+   "times": 2,
+   "ms": 400
+  }
+ },
+ {
+  "kind": "style",
+  "name": "ESC t 0 code page",
+  "offset": 9,
+  "len": 3,
+  "hex": "1b7400",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "text",
+  "name": "text",
+  "offset": 12,
+  "len": 4,
+  "hex": "42656570",
+  "text": "Beep",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 16,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "feed_lines",
+  "name": "ESC d 6 feed lines",
+  "offset": 17,
+  "len": 3,
+  "hex": "1b6406",
+  "n": 6
+ },
+ {
+  "kind": "cut",
+  "name": "GS V partial cut",
+  "offset": 20,
+  "len": 3,
+  "hex": "1d5601",
+  "cut": {
+   "partial": true,
+   "feed_dots": 0
+  }
+ }
+]

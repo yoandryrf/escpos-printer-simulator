@@ -1,0 +1,192 @@
+'use strict';
+
+const I18N = {
+  en: {
+    help: 'Help', helpTitle: 'How printersim works', close: 'Close', language: 'Language',
+    connecting: 'connecting…', live: 'live', reconnecting: 'reconnecting…', error: 'error',
+    show: 'Show', allPrinters: 'all printers', printers: 'Printers', jobs: 'Jobs',
+    noJobs: 'No jobs yet. Send ESC/POS data to a printer port.',
+    listening: 'listening', notListening: 'not listening', queue: 'queue',
+    stateLegend: 'State', failureLegend: 'Failure', connectionsLegend: 'Connections',
+    online: 'Online', cover_open: 'Cover open', paper_near_end: 'Paper near end', paper_out: 'Paper out', drawer_open: 'Drawer open',
+    errorLabel: 'Error', err_none: 'none', err_recoverable: 'recoverable', err_unrecoverable: 'unrecoverable',
+    mode: 'Mode', mode_none: 'none', mode_refuse: 'refuse', mode_blackhole: 'blackhole', mode_hang: 'hang',
+    mode_slow: 'slow', mode_drop: 'drop', mode_delay: 'delay',
+    bytes_per_sec: 'Bytes/s', after_bytes: 'After bytes', ms: 'Delay ms',
+    blackholeHint: 'Blackhole needs the OS firewall. Run:', copy: 'Copy',
+    whenBusy: 'When busy', busy_queue: 'queue', busy_refuse: 'refuse', idleTimeout: 'Idle timeout', clearJobs: 'Clear jobs',
+    st_printed: 'printed', st_held: 'held', st_aborted: 'aborted', st_receiving: 'receiving',
+    end_eof: 'eof', end_idle_timeout: 'idle timeout', end_reset: 'reset', end_drop: 'drop', end_closed: 'closed',
+    drawerKick: 'Drawer kick', beep: 'Beep', warnings: 'warnings', warningsTitle: 'Warnings',
+    receipt: 'Receipt', commands: 'Commands', text: 'Text', receiving: 'Receiving…',
+    offset: 'Offset', hex: 'Hex', command: 'Command',
+  },
+  es: {
+    help: 'Ayuda', helpTitle: 'Cómo funciona printersim', close: 'Cerrar', language: 'Idioma',
+    connecting: 'conectando…', live: 'en vivo', reconnecting: 'reconectando…', error: 'error',
+    show: 'Mostrar', allPrinters: 'todas las impresoras', printers: 'Impresoras', jobs: 'Trabajos',
+    noJobs: 'Todavía no hay trabajos. Envía datos ESC/POS al puerto de una impresora.',
+    listening: 'escuchando', notListening: 'sin escuchar', queue: 'cola',
+    stateLegend: 'Estado', failureLegend: 'Fallo', connectionsLegend: 'Conexiones',
+    online: 'En línea', cover_open: 'Tapa abierta', paper_near_end: 'Papel por acabarse', paper_out: 'Sin papel', drawer_open: 'Cajón abierto',
+    errorLabel: 'Error', err_none: 'ninguno', err_recoverable: 'recuperable', err_unrecoverable: 'irrecuperable',
+    mode: 'Modo', mode_none: 'ninguno', mode_refuse: 'rechazar', mode_blackhole: 'agujero negro', mode_hang: 'colgada',
+    mode_slow: 'lenta', mode_drop: 'cortar', mode_delay: 'retraso',
+    bytes_per_sec: 'Bytes/s', after_bytes: 'Tras bytes', ms: 'Retraso ms',
+    blackholeHint: 'El modo agujero negro necesita el firewall del sistema. Ejecuta:', copy: 'Copiar',
+    whenBusy: 'Si está ocupada', busy_queue: 'encolar', busy_refuse: 'rechazar', idleTimeout: 'Tiempo de inactividad', clearJobs: 'Borrar trabajos',
+    st_printed: 'impreso', st_held: 'retenido', st_aborted: 'abortado', st_receiving: 'recibiendo',
+    end_eof: 'cerrado por el cliente', end_idle_timeout: 'inactividad', end_reset: 'reset', end_drop: 'cortado', end_closed: 'cerrado',
+    drawerKick: 'Abrir cajón', beep: 'Pitido', warnings: 'avisos', warningsTitle: 'Avisos',
+    receipt: 'Ticket', commands: 'Comandos', text: 'Texto', receiving: 'Recibiendo…',
+    offset: 'Offset', hex: 'Hex', command: 'Comando',
+  },
+};
+
+const HELP = {
+  en: `
+    <h3>What it is</h3>
+    <p>printersim acts like an Epson ESC/POS network printer. An app connects to <code>IP:port</code> (9100 by default), sends the ticket bytes and printersim shows the receipt here.</p>
+    <h3>How a ticket arrives</h3>
+    <ol>
+      <li>The client opens a TCP connection to the printer port.</li>
+      <li>It sends ESC/POS bytes. printersim answers status and model queries like a real printer.</li>
+      <li>The job ends when the client closes the connection or sends nothing for the idle timeout.</li>
+      <li>The job is saved in <code>./jobs/&lt;printer&gt;/</code> and appears in the list.</li>
+    </ol>
+    <h3>Printer card</h3>
+    <p>The header shows the name and <b>listening</b> (the port accepts connections) or <b>not listening</b>. Below: address, paper width and <b>queue</b> (connections waiting their turn).</p>
+    <h4>State</h4>
+    <p>Simulates the printer hardware. The client sees these values when it asks for status.</p>
+    <ul>
+      <li><b>Online</b>: off means the printer is offline.</li>
+      <li><b>Cover open</b>: the cover is open. The printer goes offline.</li>
+      <li><b>Paper near end</b>: warning only. It keeps printing.</li>
+      <li><b>Paper out</b>: no paper. The printer goes offline.</li>
+      <li><b>Drawer open</b>: the cash drawer sensor reports open.</li>
+      <li><b>Error</b>: <i>recoverable</i> (the client can clear it) or <i>unrecoverable</i>. Both put the printer offline.</li>
+    </ul>
+    <p>When the printer is offline it still accepts data but does not print. The job stays <b>held</b> and becomes <b>printed</b> when the printer is back online.</p>
+    <h4>Failure</h4>
+    <p>Simulates network problems, to test how the client reacts.</p>
+    <ul>
+      <li><b>none</b>: normal printer.</li>
+      <li><b>refuse</b>: the port is closed. The client gets <i>connection refused</i>.</li>
+      <li><b>blackhole</b>: the client gets a connect timeout. Needs a firewall rule; the card shows the command.</li>
+      <li><b>hang</b>: accepts the connection but reads nothing. The client blocks while sending.</li>
+      <li><b>slow</b>: reads only <i>Bytes/s</i> bytes per second.</li>
+      <li><b>drop</b>: cuts the connection after <i>After bytes</i> bytes. The job is saved as <b>aborted</b>.</li>
+      <li><b>delay</b>: waits <i>Delay ms</i> before it starts reading and answering.</li>
+    </ul>
+    <h4>Connections</h4>
+    <ul>
+      <li><b>When busy</b>: what happens if a new connection arrives while a job is printing. <i>queue</i> makes it wait; <i>refuse</i> rejects it.</li>
+      <li><b>Idle timeout</b>: seconds without data that end a job (for example <code>5s</code>).</li>
+      <li><b>Clear jobs</b>: deletes all saved jobs of this printer.</li>
+    </ul>
+    <h3>Job card</h3>
+    <ul>
+      <li><b>Status</b>: <i>printed</i>, <i>held</i> (printer offline), <i>aborted</i> (connection cut) or <i>receiving</i>.</li>
+      <li><b>Badges</b>: <i>Drawer kick</i> (the ticket opens the cash drawer), <i>Beep</i>, number of warnings.</li>
+      <li><b>Info line</b>: time, client IP:port, size, duration and how it ended (<i>eof</i> = the client closed the connection, <i>idle timeout</i>, <i>reset</i>, <i>drop</i>).</li>
+      <li><b>Receipt</b>: the ticket drawn at real paper width.</li>
+      <li><b>Commands</b>: every ESC/POS command decoded, with offset and hex, next to the raw bytes.</li>
+      <li><b>Text</b>: plain text of the ticket.</li>
+      <li><b>.bin / .png</b>: download the raw bytes or the image.</li>
+      <li><b>Warnings</b>: commands that are unknown or not emulated. The rest of the ticket still prints.</li>
+    </ul>
+    <h3>Top bar</h3>
+    <ul>
+      <li><b>live / reconnecting</b>: connection of this page to printersim. The list updates by itself.</li>
+      <li><b>Show</b>: filters the jobs by printer.</li>
+    </ul>
+    <h3>Automated tests</h3>
+    <p>Everything here is also available in the REST API on this same port, for example <code>GET /api/printers/{name}/jobs/wait?count=1</code>. See the README.</p>`,
+  es: `
+    <h3>Qué es</h3>
+    <p>printersim se comporta como una impresora de red Epson ESC/POS. El cliente se conecta a <code>IP:puerto</code> (9100 por defecto), envía los bytes del ticket y printersim muestra el ticket aquí.</p>
+    <h3>Cómo llega un ticket</h3>
+    <ol>
+      <li>El cliente abre una conexión TCP al puerto de la impresora.</li>
+      <li>Envía bytes ESC/POS. printersim responde las consultas de estado y modelo como una impresora real.</li>
+      <li>El trabajo termina cuando el cliente cierra la conexión o no envía nada durante el tiempo de inactividad.</li>
+      <li>El trabajo se guarda en <code>./jobs/&lt;impresora&gt;/</code> y aparece en la lista.</li>
+    </ol>
+    <h3>Tarjeta de impresora</h3>
+    <p>La cabecera muestra el nombre y <b>escuchando</b> (el puerto acepta conexiones) o <b>sin escuchar</b>. Debajo: dirección, ancho del papel y <b>cola</b> (conexiones esperando su turno).</p>
+    <h4>Estado</h4>
+    <p>Simula el hardware de la impresora. El cliente ve estos valores cuando pregunta el estado.</p>
+    <ul>
+      <li><b>En línea</b>: si está desmarcado, la impresora está fuera de línea.</li>
+      <li><b>Tapa abierta</b>: la tapa está abierta. La impresora queda fuera de línea.</li>
+      <li><b>Papel por acabarse</b>: solo es un aviso. Sigue imprimiendo.</li>
+      <li><b>Sin papel</b>: no hay papel. La impresora queda fuera de línea.</li>
+      <li><b>Cajón abierto</b>: el sensor del cajón de dinero indica que está abierto.</li>
+      <li><b>Error</b>: <i>recuperable</i> (el cliente lo puede limpiar) o <i>irrecuperable</i>. Los dos ponen la impresora fuera de línea.</li>
+    </ul>
+    <p>Fuera de línea, la impresora acepta los datos pero no imprime. El trabajo queda <b>retenido</b> y pasa a <b>impreso</b> cuando la impresora vuelve a estar en línea.</p>
+    <h4>Fallo</h4>
+    <p>Simula problemas de red, para probar cómo reacciona el cliente.</p>
+    <ul>
+      <li><b>ninguno</b>: impresora normal.</li>
+      <li><b>rechazar</b>: el puerto está cerrado. El cliente recibe <i>connection refused</i>.</li>
+      <li><b>agujero negro</b>: el cliente recibe un timeout al conectar. Necesita una regla de firewall; la tarjeta muestra el comando.</li>
+      <li><b>colgada</b>: acepta la conexión pero no lee nada. El cliente se bloquea al enviar.</li>
+      <li><b>lenta</b>: lee solo <i>Bytes/s</i> bytes por segundo.</li>
+      <li><b>cortar</b>: corta la conexión después de <i>Tras bytes</i> bytes. El trabajo se guarda como <b>abortado</b>.</li>
+      <li><b>retraso</b>: espera <i>Retraso ms</i> antes de empezar a leer y responder.</li>
+    </ul>
+    <h4>Conexiones</h4>
+    <ul>
+      <li><b>Si está ocupada</b>: qué pasa si llega una conexión nueva mientras se imprime un trabajo. <i>encolar</i> la hace esperar; <i>rechazar</i> la rechaza.</li>
+      <li><b>Tiempo de inactividad</b>: segundos sin datos que terminan un trabajo (por ejemplo <code>5s</code>).</li>
+      <li><b>Borrar trabajos</b>: borra todos los trabajos guardados de esta impresora.</li>
+    </ul>
+    <h3>Tarjeta de trabajo</h3>
+    <ul>
+      <li><b>Estado</b>: <i>impreso</i>, <i>retenido</i> (impresora fuera de línea), <i>abortado</i> (conexión cortada) o <i>recibiendo</i>.</li>
+      <li><b>Etiquetas</b>: <i>Abrir cajón</i> (el ticket abre el cajón de dinero), <i>Pitido</i>, cantidad de avisos.</li>
+      <li><b>Línea de info</b>: hora, IP:puerto del cliente, tamaño, duración y cómo terminó (<i>cerrado por el cliente</i>, <i>inactividad</i>, <i>reset</i>, <i>cortado</i>).</li>
+      <li><b>Ticket</b>: el ticket dibujado al ancho real del papel.</li>
+      <li><b>Comandos</b>: cada comando ESC/POS decodificado, con offset y hex, junto a los bytes originales.</li>
+      <li><b>Texto</b>: el texto plano del ticket.</li>
+      <li><b>.bin / .png</b>: descarga los bytes originales o la imagen.</li>
+      <li><b>Avisos</b>: comandos desconocidos o no emulados. El resto del ticket se imprime igual.</li>
+    </ul>
+    <h3>Barra superior</h3>
+    <ul>
+      <li><b>en vivo / reconectando</b>: conexión de esta página con printersim. La lista se actualiza sola.</li>
+      <li><b>Mostrar</b>: filtra los trabajos por impresora.</li>
+    </ul>
+    <h3>Tests automáticos</h3>
+    <p>Todo lo de esta página también está en la API REST en este mismo puerto, por ejemplo <code>GET /api/printers/{name}/jobs/wait?count=1</code>. Ver el README.</p>`,
+};
+
+/** Returns the saved UI language, else the browser language when it is Spanish, else English. */
+function initialLang() {
+  try {
+    const saved = localStorage.getItem('lang');
+    if (saved in I18N) return saved;
+  } catch { /* storage blocked */ }
+  return navigator.language.startsWith('es') ? 'es' : 'en';
+}
+
+let lang = initialLang();
+
+/** Returns the text for key in the current language; falls back to English, then to the key. */
+const t = (key) => I18N[lang][key] ?? I18N.en[key] ?? key;
+
+/** Switches the UI language, remembers it and refreshes static texts. */
+function setLang(next) {
+  lang = next;
+  try { localStorage.setItem('lang', next); } catch { /* storage blocked */ }
+  applyStaticTexts();
+}
+
+/** Fills elements marked with data-i18n / data-i18n-aria, and the help body. */
+function applyStaticTexts() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
+  document.getElementById('help-body').innerHTML = HELP[lang];
+}

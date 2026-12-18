@@ -1,0 +1,172 @@
+[
+ {
+  "kind": "init",
+  "name": "ESC @ initialize",
+  "offset": 0,
+  "len": 2,
+  "hex": "1b40",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "style",
+  "name": "ESC 3 16 line spacing",
+  "offset": 2,
+  "len": 3,
+  "hex": "1b3310",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 16,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 200x24",
+  "offset": 5,
+  "len": 605,
+  "hex": "1b2a21c800fffffffffffffffffffffffffffffff00000f00000f00000f00000…",
+  "image": {
+   "source": "ESC *",
+   "width": 200,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "6661d2d0"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 610,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 200x24",
+  "offset": 611,
+  "len": 605,
+  "hex": "1b2a21c800ffffffffffffffffffffffffffffff000000000000000000000000…",
+  "image": {
+   "source": "ESC *",
+   "width": 200,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "edb2e576"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 1216,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 200x24",
+  "offset": 1217,
+  "len": 605,
+  "hex": "1b2a21c800ffffffffffffffffffffffffffffff000000000000000000000000…",
+  "image": {
+   "source": "ESC *",
+   "width": 200,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "1da612d1"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 1822,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "image",
+  "name": "ESC * 33 bit image 200x24",
+  "offset": 1823,
+  "len": 605,
+  "hex": "1b2a21c800ff0000ff0000ff0000ff0000ff00000f00000f00000f00000f0000…",
+  "image": {
+   "source": "ESC *",
+   "width": 200,
+   "height": 24,
+   "scale_x": 1,
+   "scale_y": 1,
+   "inline": true,
+   "sum": "3c20794e"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 2428,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "style",
+  "name": "ESC 2 default line spacing",
+  "offset": 2429,
+  "len": 2,
+  "hex": "1b32",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ }
+]

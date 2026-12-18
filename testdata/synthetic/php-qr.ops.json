@@ -1,0 +1,192 @@
+[
+ {
+  "kind": "init",
+  "name": "ESC @ initialize",
+  "offset": 0,
+  "len": 2,
+  "hex": "1b40",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 0,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "style",
+  "name": "ESC a 1 justification",
+  "offset": 2,
+  "len": 3,
+  "hex": "1b6101",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 1,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  }
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR model 2",
+  "offset": 5,
+  "len": 9,
+  "hex": "1d286b040031413200"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR module size 6",
+  "offset": 14,
+  "len": 8,
+  "hex": "1d286b0300314306"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR error level M",
+  "offset": 22,
+  "len": 8,
+  "hex": "1d286b0300314531"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR store 31 bytes",
+  "offset": 30,
+  "len": 39,
+  "hex": "1d286b220031503068747470733a2f2f6578616d706c652e636f6d2f72656365…"
+ },
+ {
+  "kind": "qr",
+  "name": "GS ( k print QR",
+  "offset": 69,
+  "len": 8,
+  "hex": "1d286b0300315130",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 1,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  },
+  "qr": {
+   "data": "https://example.com/receipt/123",
+   "model": 2,
+   "size": 6,
+   "ec": "M"
+  }
+ },
+ {
+  "kind": "lf",
+  "name": "LF",
+  "offset": 77,
+  "len": 1,
+  "hex": "0a"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR model 2",
+  "offset": 78,
+  "len": 9,
+  "hex": "1d286b040031413200"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR module size 3",
+  "offset": 87,
+  "len": 8,
+  "hex": "1d286b0300314303"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR error level L",
+  "offset": 95,
+  "len": 8,
+  "hex": "1d286b0300314530"
+ },
+ {
+  "kind": "config",
+  "name": "GS ( k QR store 5 bytes",
+  "offset": 103,
+  "len": 13,
+  "hex": "1d286b0800315030736d616c6c"
+ },
+ {
+  "kind": "qr",
+  "name": "GS ( k print QR",
+  "offset": 116,
+  "len": 8,
+  "hex": "1d286b0300315130",
+  "style": {
+   "font": 0,
+   "bold": false,
+   "underline": 0,
+   "double_strike": false,
+   "reverse": false,
+   "upside_down": false,
+   "width": 1,
+   "height": 1,
+   "justify": 1,
+   "line_spacing": 30,
+   "code_page": 0,
+   "charset": 0,
+   "tabs": null,
+   "barcode_height": 162,
+   "barcode_width": 3,
+   "hri_pos": 0,
+   "hri_font": 0
+  },
+  "qr": {
+   "data": "small",
+   "model": 2,
+   "size": 3,
+   "ec": "L"
+  }
+ },
+ {
+  "kind": "cut",
+  "name": "GS V 65 feed and cut",
+  "offset": 124,
+  "len": 4,
+  "hex": "1d564103",
+  "cut": {
+   "partial": false,
+   "feed_dots": 3
+  }
+ }
+]

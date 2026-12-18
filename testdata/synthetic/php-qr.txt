@@ -1,0 +1,4 @@
+     [QR "https://example.com/receipt/123"]
+
+                  [QR "small"]
+                 ---- CUT ----

@@ -1,0 +1,15 @@
+Normal
+Bold
+Underline
+Double strike
+Reverse
+Font B line
+Size 2x2
+Mode DW+E
+                    Centered
+                                           Right
+Spacing 50
+Col1?Col2?Col3
+
+
+---- CUT ----

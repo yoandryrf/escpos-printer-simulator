@@ -1,0 +1,10 @@
+[DRAWER KICK pin 2]
+[BEEP x2]
+Beep
+
+
+
+
+
+
+---- PARTIAL CUT ----

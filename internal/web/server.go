@@ -1,0 +1,266 @@
+// Package web serves the UI, the REST control API and the live event stream.
+package web
+
+import (
+	"context"
+	"embed"
+	"encoding/base64"
+	"encoding/json"
+	"fmt"
+	"io/fs"
+	"net/http"
+	"strconv"
+	"time"
+
+	"printersim/internal/escpos"
+	"printersim/internal/events"
+	"printersim/internal/jobstore"
+	"printersim/internal/printer"
+	"printersim/internal/render"
+)
+
+//go:embed static
+var staticFiles embed.FS
+
+// Server is the HTTP handler for the UI, API and SSE.
+type Server struct {
+	store    *jobstore.Store
+	bus      *events.Bus
+	order    []*printer.Printer
+	printers map[string]*printer.Printer
+	mux      *http.ServeMux
+}
+
+// New builds the handler for the given printers.
+func New(store *jobstore.Store, bus *events.Bus, printers []*printer.Printer) *Server {
+	s := &Server{store: store, bus: bus, order: printers, printers: map[string]*printer.Printer{}, mux: http.NewServeMux()}
+	for _, p := range printers {
+		s.printers[p.Name()] = p
+	}
+	static, err := fs.Sub(staticFiles, "static")
+	if err != nil {
+		panic(err)
+	}
+	s.mux.Handle("GET /", http.FileServerFS(static))
+	s.mux.HandleFunc("GET /api/printers", s.listPrinters)
+	s.mux.HandleFunc("GET /api/printers/{name}/jobs", s.listJobs)
+	s.mux.HandleFunc("GET /api/jobs/{id}", s.getJob)
+	s.mux.HandleFunc("GET /api/jobs/{id}/raw", s.rawJob)
+	s.mux.HandleFunc("GET /api/jobs/{id}/png", s.pngJob)
+	s.mux.HandleFunc("GET /api/events", s.events)
+	s.mux.HandleFunc("PATCH /api/printers/{name}", s.patchPrinter)
+	s.mux.HandleFunc("DELETE /api/printers/{name}/jobs", s.deleteJobs)
+	s.mux.HandleFunc("GET /api/printers/{name}/jobs/wait", s.waitJobs)
+	return s
+}
+
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
+
+// writeJSON writes v as JSON with the given status code.
+func writeJSON(w http.ResponseWriter, code int, v any) {
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(code)
+	json.NewEncoder(w).Encode(v)
+}
+
+// writeError writes {"error": msg}.
+func writeError(w http.ResponseWriter, code int, msg string) {
+	writeJSON(w, code, map[string]string{"error": msg})
+}
+
+// printer resolves {name} or writes 404.
+func (s *Server) printer(w http.ResponseWriter, r *http.Request) (*printer.Printer, bool) {
+	name := r.PathValue("name")
+	p, ok := s.printers[name]
+	if !ok {
+		writeError(w, http.StatusNotFound, "unknown printer "+name)
+	}
+	return p, ok
+}
+
+// width returns the paper width of the printer that produced a job (80 if it is no longer configured).
+func (s *Server) width(printerName string) int {
+	if p, ok := s.printers[printerName]; ok {
+		return p.Width()
+	}
+	return 80
+}
+
+// listPrinters handles GET /api/printers.
+func (s *Server) listPrinters(w http.ResponseWriter, r *http.Request) {
+	out := make([]printer.Info, 0, len(s.order))
+	for _, p := range s.order {
+		out = append(out, p.Info())
+	}
+	writeJSON(w, http.StatusOK, out)
+}
+
+// listJobs handles GET /api/printers/{name}/jobs?limit=N (default 100).
+func (s *Server) listJobs(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.printer(w, r)
+	if !ok {
+		return
+	}
+	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
+	if err != nil || limit <= 0 {
+		limit = 100
+	}
+	writeJSON(w, http.StatusOK, s.store.List(p.Name(), limit))
+}
+
+type jobDetail struct {
+	jobstore.Job
+	RawBase64      string      `json:"raw_base64"`
+	Ops            []escpos.Op `json:"ops"`
+	Text           string      `json:"text"`
+	RenderWarnings []string    `json:"render_warnings,omitempty"`
+}
+
+// job resolves {id} and its raw bytes, or writes 404.
+func (s *Server) job(w http.ResponseWriter, r *http.Request) (jobstore.Job, []byte, bool) {
+	id := r.PathValue("id")
+	j, ok := s.store.Get(id)
+	if !ok {
+		writeError(w, http.StatusNotFound, "unknown job "+id)
+		return j, nil, false
+	}
+	raw, err := s.store.Raw(id)
+	if err != nil {
+		writeError(w, http.StatusNotFound, "job data missing: "+err.Error())
+		return j, nil, false
+	}
+	return j, raw, true
+}
+
+// getJob handles GET /api/jobs/{id}.
+func (s *Server) getJob(w http.ResponseWriter, r *http.Request) {
+	j, raw, ok := s.job(w, r)
+	if !ok {
+		return
+	}
+	ops := escpos.Decode(raw)
+	width := s.width(j.Printer)
+	_, warnings := render.Image(ops, width)
+	writeJSON(w, http.StatusOK, jobDetail{Job: j, RawBase64: base64.StdEncoding.EncodeToString(raw), Ops: ops,
+		Text: render.Text(ops, width), RenderWarnings: warnings})
+}
+
+// rawJob handles GET /api/jobs/{id}/raw.
+func (s *Server) rawJob(w http.ResponseWriter, r *http.Request) {
+	j, raw, ok := s.job(w, r)
+	if !ok {
+		return
+	}
+	w.Header().Set("Content-Type", "application/octet-stream")
+	w.Header().Set("Content-Disposition", fmt.Sprintf("attachment; filename=%q", j.ID+".bin"))
+	w.Write(raw)
+}
+
+// pngJob handles GET /api/jobs/{id}/png.
+func (s *Server) pngJob(w http.ResponseWriter, r *http.Request) {
+	j, raw, ok := s.job(w, r)
+	if !ok {
+		return
+	}
+	png, _, err := render.PNG(escpos.Decode(raw), s.width(j.Printer))
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Cache-Control", "private, max-age=3600")
+	w.Write(png)
+}
+
+// events handles GET /api/events as a Server-Sent Events stream with a 15 s keep-alive.
+func (s *Server) events(w http.ResponseWriter, r *http.Request) {
+	fl, ok := w.(http.Flusher)
+	if !ok {
+		writeError(w, http.StatusInternalServerError, "streaming unsupported")
+		return
+	}
+	w.Header().Set("Content-Type", "text/event-stream")
+	w.Header().Set("Cache-Control", "no-cache")
+	ch, cancel := s.bus.Subscribe()
+	defer cancel()
+	fmt.Fprint(w, ": connected\n\n")
+	fl.Flush()
+	tick := time.NewTicker(15 * time.Second)
+	defer tick.Stop()
+	for {
+		select {
+		case <-r.Context().Done():
+			return
+		case ev, ok := <-ch:
+			if !ok {
+				return
+			}
+			data, _ := json.Marshal(ev.Data)
+			fmt.Fprintf(w, "event: %s\ndata: %s\n\n", ev.Type, data)
+			fl.Flush()
+		case <-tick.C:
+			fmt.Fprint(w, ": ping\n\n")
+			fl.Flush()
+		}
+	}
+}
+
+// patchPrinter handles PATCH /api/printers/{name}.
+func (s *Server) patchPrinter(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.printer(w, r)
+	if !ok {
+		return
+	}
+	var pt printer.Patch
+	dec := json.NewDecoder(r.Body)
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&pt); err != nil {
+		writeError(w, http.StatusBadRequest, "bad JSON: "+err.Error())
+		return
+	}
+	info, err := p.Patch(pt)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, info)
+}
+
+// deleteJobs handles DELETE /api/printers/{name}/jobs.
+func (s *Server) deleteJobs(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.printer(w, r)
+	if !ok {
+		return
+	}
+	if err := s.store.Delete(p.Name()); err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+// waitJobs handles GET /api/printers/{name}/jobs/wait?count=N&timeout=S.
+func (s *Server) waitJobs(w http.ResponseWriter, r *http.Request) {
+	p, ok := s.printer(w, r)
+	if !ok {
+		return
+	}
+	q := r.URL.Query()
+	count, err := strconv.Atoi(q.Get("count"))
+	if err != nil || count < 1 {
+		count = 1
+	}
+	secs, err := strconv.ParseFloat(q.Get("timeout"), 64)
+	if err != nil || secs <= 0 {
+		secs = 10
+	}
+	secs = min(secs, 300)
+	ctx, cancel := context.WithTimeout(r.Context(), time.Duration(secs*float64(time.Second)))
+	defer cancel()
+	jobs, err := s.store.Wait(ctx, p.Name(), count)
+	if err != nil {
+		writeJSON(w, http.StatusRequestTimeout, map[string]any{"error": fmt.Sprintf("timeout: %d of %d jobs", len(jobs), count), "jobs": jobs})
+		return
+	}
+	writeJSON(w, http.StatusOK, jobs)
+}
