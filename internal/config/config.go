@@ -43,6 +43,7 @@ type Retention struct {
 // Config is the full runtime configuration.
 type Config struct {
 	HTTP          string    `yaml:"http"`
+	AllowedHosts  []string  `yaml:"allowed_hosts"`
 	JobsDir       string    `yaml:"jobs_dir"`
 	Retention     Retention `yaml:"retention"`
 	ConsoleRender bool      `yaml:"console_render"`
@@ -54,7 +55,7 @@ var namePattern = regexp.MustCompile(`^[A-Za-z0-9_-]+$`)
 
 // Defaults returns the global settings used before YAML and flags are applied.
 func Defaults() Config {
-	return Config{HTTP: ":8080", JobsDir: "./jobs", Retention: Retention{Count: 500}, LogLevel: "info"}
+	return Config{HTTP: "127.0.0.1:8080", JobsDir: "./jobs", Retention: Retention{Count: 500}, LogLevel: "info"}
 }
 
 type printerFlags []Printer
@@ -77,7 +78,8 @@ func Load(args []string) (Config, error) {
 	cfg := Defaults()
 	fs := flag.NewFlagSet("printersim", flag.ContinueOnError)
 	configPath := fs.String("config", "", "YAML config file")
-	httpAddr := fs.String("http", cfg.HTTP, "UI/API listen address")
+	httpAddr := fs.String("http", cfg.HTTP, "UI/API listen address (\":8080\" opens it to the network)")
+	allowedHosts := fs.String("allowed-hosts", "", "extra host names the UI/API answers to, comma-separated")
 	jobsDir := fs.String("jobs-dir", cfg.JobsDir, "directory for stored jobs")
 	retCount := fs.Int("retention-count", cfg.Retention.Count, "max jobs kept per printer (0 = unlimited)")
 	retAge := fs.Duration("retention-age", 0, "max job age, e.g. 72h (0 = unlimited)")
@@ -101,6 +103,8 @@ func Load(args []string) (Config, error) {
 		switch f.Name {
 		case "http":
 			cfg.HTTP = *httpAddr
+		case "allowed-hosts":
+			cfg.AllowedHosts = splitList(*allowedHosts)
 		case "jobs-dir":
 			cfg.JobsDir = *jobsDir
 		case "retention-count":
@@ -128,6 +132,17 @@ func Load(args []string) (Config, error) {
 		cfg.Printers[i] = withDefaults(cfg.Printers[i])
 	}
 	return cfg, Validate(cfg)
+}
+
+// splitList splits a comma-separated flag value, trimming spaces and dropping empty items.
+func splitList(s string) []string {
+	var out []string
+	for _, item := range strings.Split(s, ",") {
+		if item = strings.TrimSpace(item); item != "" {
+			out = append(out, item)
+		}
+	}
+	return out
 }
 
 // ParsePrinterFlag parses "name=kitchen,port=9100,..." into a Printer. Only name is required.

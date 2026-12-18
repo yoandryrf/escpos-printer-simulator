@@ -64,7 +64,7 @@ func run(args []string) error {
 	if err != nil {
 		return fmt.Errorf("web UI: %w", err)
 	}
-	srv := &http.Server{Handler: web.New(store, bus, printers), ReadHeaderTimeout: 10 * time.Second}
+	srv := &http.Server{Handler: web.New(store, bus, printers, cfg.AllowedHosts), ReadHeaderTimeout: 10 * time.Second}
 	go srv.Serve(ln)
 	log.Info("web UI", "url", "http://"+displayAddr(ln.Addr().String()))
 

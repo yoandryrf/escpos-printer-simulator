@@ -41,7 +41,7 @@ func newEnv(t *testing.T) *env {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { p.Close() })
-	srv := httptest.NewServer(New(store, bus, []*printer.Printer{p}))
+	srv := httptest.NewServer(New(store, bus, []*printer.Printer{p}, []string{"printersim"}))
 	t.Cleanup(srv.Close)
 	return &env{srv: srv, p: p, store: store}
 }
@@ -204,5 +204,35 @@ func TestWaitAndDelete(t *testing.T) {
 	e.get(t, "/api/printers/kitchen/jobs", &jobs)
 	if len(jobs) != 0 {
 		t.Fatalf("jobs left: %d", len(jobs))
+	}
+}
+
+func TestHostHeaderCheck(t *testing.T) {
+	e := newEnv(t)
+	cases := map[string]int{
+		"localhost:8080":      http.StatusOK,
+		"app.localhost":       http.StatusOK,
+		"127.0.0.1:8080":      http.StatusOK,
+		"[::1]:8080":          http.StatusOK,
+		"192.168.1.20:8080":   http.StatusOK,
+		"printersim:8080":     http.StatusOK,
+		"PrinterSim":          http.StatusOK,
+		"evil.example:8080":   http.StatusForbidden,
+		"localhost.evil.test": http.StatusForbidden,
+	}
+	for host, want := range cases {
+		req, err := http.NewRequest(http.MethodGet, e.srv.URL+"/api/printers", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		res, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		res.Body.Close()
+		if res.StatusCode != want {
+			t.Errorf("Host %q: got %d, want %d", host, res.StatusCode, want)
+		}
 	}
 }

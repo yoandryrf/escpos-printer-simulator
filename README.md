@@ -43,7 +43,8 @@ Each finished job prints one line:
 |---|---|---|
 | `--config` | — | YAML config file (see `printersim.example.yaml`) |
 | `--printer` | `name=default,port=9100` | Virtual printer; repeat for more. Created only if neither flags nor YAML define printers |
-| `--http` | `:8080` | UI / API listen address |
+| `--http` | `127.0.0.1:8080` | UI / API listen address. Only this machine can open it; use `:8080` to open it to the network |
+| `--allowed-hosts` | — | Extra host names the UI / API answers to, comma-separated (see below) |
 | `--jobs-dir` | `./jobs` | Where jobs are stored (`<dir>/<printer>/<stamp>.bin` + `.json`) |
 | `--retention-count` | `500` | Max jobs kept per printer (0 = unlimited) |
 | `--retention-age` | `0` | Max job age, e.g. `72h` (0 = unlimited) |
@@ -84,6 +85,12 @@ the machine's LAN IP (or `0.0.0.0`).
 ## Web UI
 
 `http://localhost:8080`
+
+The UI and API have no login. By default they listen only on `127.0.0.1`, so other machines
+cannot reach them; `--http :8080` opens them to the network. Requests must use an IP address
+or `localhost` as host; any other name gets `403` (this stops web pages from reaching the API
+through DNS rebinding). Add the names you use with `--allowed-hosts`, for example
+`--allowed-hosts printersim` when another Docker Compose service calls `http://printersim:8080`.
 
 - **Printers** (left): address, paper width, queue length, state switches, failure mode,
   busy policy, idle timeout, and "Clear jobs".

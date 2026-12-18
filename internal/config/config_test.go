@@ -29,7 +29,7 @@ func TestLoadDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.HTTP != ":8080" || cfg.JobsDir != "./jobs" || cfg.Retention.Count != 500 || len(cfg.Printers) != 1 {
+	if cfg.HTTP != "127.0.0.1:8080" || cfg.JobsDir != "./jobs" || cfg.Retention.Count != 500 || len(cfg.Printers) != 1 {
 		t.Fatalf("got %+v", cfg)
 	}
 	p := cfg.Printers[0]
@@ -65,6 +65,28 @@ printers:
 	}
 	if len(cfg.Printers) != 2 || cfg.Printers[0].Port != 9200 || cfg.Printers[1].Identity.Model != "TM-T88V" || cfg.Printers[1].Width != 58 {
 		t.Fatalf("printers: %+v", cfg.Printers)
+	}
+}
+
+func TestLoadAllowedHosts(t *testing.T) {
+	dir := t.TempDir()
+	path := filepath.Join(dir, "c.yaml")
+	if err := os.WriteFile(path, []byte("allowed_hosts: [printersim]\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := Load([]string{"--config", path})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.AllowedHosts) != 1 || cfg.AllowedHosts[0] != "printersim" {
+		t.Fatalf("yaml: %+v", cfg.AllowedHosts)
+	}
+	cfg, err = Load([]string{"--config", path, "--allowed-hosts", "a.test, b.test"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(cfg.AllowedHosts) != 2 || cfg.AllowedHosts[0] != "a.test" || cfg.AllowedHosts[1] != "b.test" {
+		t.Fatalf("flag: %+v", cfg.AllowedHosts)
 	}
 }
 

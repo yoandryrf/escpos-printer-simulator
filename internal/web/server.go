@@ -8,8 +8,10 @@ import (
 	"encoding/json"
 	"fmt"
 	"io/fs"
+	"net"
 	"net/http"
 	"strconv"
+	"strings"
 	"time"
 
 	"printersim/internal/escpos"
@@ -29,11 +31,17 @@ type Server struct {
 	order    []*printer.Printer
 	printers map[string]*printer.Printer
 	mux      *http.ServeMux
+	hosts    map[string]bool
 }
 
-// New builds the handler for the given printers.
-func New(store *jobstore.Store, bus *events.Bus, printers []*printer.Printer) *Server {
-	s := &Server{store: store, bus: bus, order: printers, printers: map[string]*printer.Printer{}, mux: http.NewServeMux()}
+// New builds the handler for the given printers. allowedHosts are extra host names, besides IP
+// addresses and localhost, that requests may use in their Host header.
+func New(store *jobstore.Store, bus *events.Bus, printers []*printer.Printer, allowedHosts []string) *Server {
+	s := &Server{store: store, bus: bus, order: printers, printers: map[string]*printer.Printer{}, mux: http.NewServeMux(),
+		hosts: map[string]bool{}}
+	for _, h := range allowedHosts {
+		s.hosts[strings.ToLower(h)] = true
+	}
 	for _, p := range printers {
 		s.printers[p.Name()] = p
 	}
@@ -54,7 +62,25 @@ func New(store *jobstore.Store, bus *events.Bus, printers []*printer.Printer) *S
 	return s
 }
 
-func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) { s.mux.ServeHTTP(w, r) }
+// ServeHTTP answers only requests whose Host is an IP address, localhost or an allowed name,
+// so a web page cannot reach the API through DNS rebinding.
+func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if !s.hostAllowed(r.Host) {
+		writeError(w, http.StatusForbidden, "host not allowed; start printersim with --allowed-hosts "+r.Host)
+		return
+	}
+	s.mux.ServeHTTP(w, r)
+}
+
+// hostAllowed reports whether the Host header (with or without port) may use the UI and API.
+func (s *Server) hostAllowed(hostport string) bool {
+	host := hostport
+	if h, _, err := net.SplitHostPort(hostport); err == nil {
+		host = h
+	}
+	host = strings.ToLower(strings.Trim(host, "[]"))
+	return net.ParseIP(host) != nil || host == "localhost" || strings.HasSuffix(host, ".localhost") || s.hosts[host]
+}
 
 // writeJSON writes v as JSON with the given status code.
 func writeJSON(w http.ResponseWriter, code int, v any) {

@@ -10,4 +10,4 @@ FROM gcr.io/distroless/static-debian12
 COPY --from=build /out/printersim /printersim
 EXPOSE 9100 8080
 VOLUME /jobs
-ENTRYPOINT ["/printersim", "--jobs-dir", "/jobs"]
+ENTRYPOINT ["/printersim", "--http", ":8080", "--jobs-dir", "/jobs"]
