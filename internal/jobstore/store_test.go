@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/events"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/events"
 )
 
 func job(s *Store, printer string, t time.Time, status Status) Job {

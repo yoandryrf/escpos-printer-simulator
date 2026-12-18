@@ -14,7 +14,7 @@ import (
 	"github.com/boombuler/barcode/qr"
 	"github.com/boombuler/barcode/twooffive"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 )
 
 var qrLevels = map[string]qr.ErrorCorrectionLevel{"L": qr.L, "M": qr.M, "Q": qr.Q, "H": qr.H}

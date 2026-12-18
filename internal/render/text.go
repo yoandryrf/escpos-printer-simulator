@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 )
 
 // Dots returns the printable width in dots for a paper width in mm (58 → 384, otherwise 576).

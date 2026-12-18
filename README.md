@@ -1,6 +1,6 @@
 # PrinterSim
 
-[![test](https://github.com/yoandryrf/network-printer-simulator/actions/workflows/test.yml/badge.svg)](https://github.com/yoandryrf/network-printer-simulator/actions/workflows/test.yml)
+[![test](https://github.com/yoandryrf/escpos-printer-simulator/actions/workflows/test.yml/badge.svg)](https://github.com/yoandryrf/escpos-printer-simulator/actions/workflows/test.yml)
 
 A virtual ESC/POS network thermal printer (Epson TM-T20/T88 class). Point any app at `IP:9100`
 and it behaves like a real printer: it captures each job, answers status queries, can simulate
@@ -14,7 +14,7 @@ paper-out, cover-open and network failures, and shows every receipt in a web UI 
 ## Install
 
 ```sh
-go install github.com/yoandryrf/network-printer-simulator/cmd/printersim@latest
+go install github.com/yoandryrf/escpos-printer-simulator/cmd/printersim@latest
 ```
 
 Or from a clone:

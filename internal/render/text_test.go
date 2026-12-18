@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/escpos"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 )
 
 func text(in string, mm int) string { return Text(escpos.Decode([]byte(in)), mm) }

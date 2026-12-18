@@ -14,10 +14,10 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/config"
-	"github.com/yoandryrf/network-printer-simulator/internal/events"
-	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
-	"github.com/yoandryrf/network-printer-simulator/internal/printer"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/config"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/events"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/jobstore"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/printer"
 )
 
 type env struct {

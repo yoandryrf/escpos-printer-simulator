@@ -7,8 +7,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/config"
-	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/config"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/jobstore"
 )
 
 func ptr[T any](v T) *T { return &v }

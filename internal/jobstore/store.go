@@ -13,7 +13,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/events"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/events"
 )
 
 // Status is the lifecycle state of a job.

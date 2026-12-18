@@ -1,4 +1,4 @@
-module github.com/yoandryrf/network-printer-simulator
+module github.com/yoandryrf/escpos-printer-simulator
 
 go 1.27.1
 

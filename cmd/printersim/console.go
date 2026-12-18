@@ -5,7 +5,7 @@ import (
 	"net"
 	"strings"
 
-	"github.com/yoandryrf/network-printer-simulator/internal/jobstore"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/jobstore"
 )
 
 // consoleLine formats one finished job as a single log line.
