@@ -102,6 +102,9 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
   - **Text** tab: the plain-text render;
   - downloads of the raw `.bin` and the `.png`.
 
+A job is cut at 2 MB or 50,000 commands (real receipts are a few KB to a few hundred KB): the data
+received so far is stored as `aborted` with end reason `too_large`, and the connection is closed.
+
 ## Printer states and status replies
 
 States can be combined and changed at runtime from the UI or `PATCH /api/printers/{name}`:

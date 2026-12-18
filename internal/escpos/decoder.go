@@ -5,6 +5,10 @@ import (
 	"fmt"
 )
 
+// maxTextRun is the longest text op; longer runs are split so a run without a line feed
+// is not scanned again on every Feed.
+const maxTextRun = 4096
+
 // Decoder turns a byte stream into Ops incrementally. Feed may be called with arbitrary chunks;
 // commands split across chunks are completed on the next Feed. Not safe for concurrent use.
 type Decoder struct {
@@ -64,8 +68,10 @@ func (d *Decoder) run(final bool) []Op {
 		}
 		i += n
 	}
-	d.off += i
-	d.buf = append(d.buf[:0:0], d.buf[i:]...)
+	if i > 0 {
+		d.off += i
+		d.buf = append(d.buf[:0:0], d.buf[i:]...)
+	}
 	return ops
 }
 
@@ -116,14 +122,14 @@ func (d *Decoder) step(b []byte, final bool) (int, *Op) {
 	}
 }
 
-// text consumes a run of printable bytes. The run waits for a terminator unless final,
-// so chunked and whole decoding give identical ops.
+// text consumes a run of printable bytes, at most maxTextRun. The run waits for a terminator
+// unless final or full, so chunked and whole decoding give identical ops.
 func (d *Decoder) text(b []byte, final bool) (int, *Op) {
 	j := 0
-	for j < len(b) && b[j] >= 0x20 {
+	for j < len(b) && j < maxTextRun && b[j] >= 0x20 {
 		j++
 	}
-	if j == len(b) && !final {
+	if j == len(b) && j < maxTextRun && !final {
 		return 0, nil
 	}
 	return j, &Op{Kind: KindText, Name: "text", Text: decodeText(b[:j], d.st.CodePage, d.st.Charset), Style: d.style()}

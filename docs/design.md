@@ -207,7 +207,7 @@ Documentado en el README: macOS `sudo ifconfig lo0 alias 10.0.0.250`, Linux
 ## 8. Jobs y almacenamiento (`internal/jobstore`)
 
 Job: `id`, `printer`, `client` (IP:puerto), `started_at`, `ended_at`, `duration_ms`, `bytes`,
-`status` (`receiving` | `held` | `printed` | `aborted`), `end_reason` (`eof` | `idle_timeout` | `reset` | `drop`),
+`status` (`receiving` | `held` | `printed` | `aborted`), `end_reason` (`eof` | `idle_timeout` | `reset` | `drop` | `too_large`),
 `warnings`, `events` (cajón, beep, cortes).
 
 - ID: `<printer>-<YYYYMMDDTHHMMSS.mmm>-<seq>`.

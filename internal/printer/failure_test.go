@@ -105,3 +105,33 @@ func TestFailureValidation(t *testing.T) {
 		}
 	}
 }
+
+// sendIgnoringErrors writes data and closes; the printer may reset the connection before the end.
+func sendIgnoringErrors(t *testing.T, addr string, data []byte) {
+	t.Helper()
+	c, err := net.Dial("tcp", addr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetWriteDeadline(time.Now().Add(5 * time.Second))
+	c.Write(data)
+	c.Close()
+}
+
+func TestJobTooManyBytesIsCut(t *testing.T) {
+	p, s := newTestPrinter(t, nil)
+	sendIgnoringErrors(t, p.Addr(), make([]byte, maxJobBytes+100_000))
+	j := waitJobs(t, s, 1)[0]
+	if j.Bytes != maxJobBytes || j.Status != jobstore.StatusAborted || j.EndReason != "too_large" {
+		t.Fatalf("got %d bytes, status %s, reason %s", j.Bytes, j.Status, j.EndReason)
+	}
+}
+
+func TestJobTooManyCommandsIsCut(t *testing.T) {
+	p, s := newTestPrinter(t, nil)
+	sendIgnoringErrors(t, p.Addr(), []byte(strings.Repeat("\n", maxJobOps+20_000)))
+	j := waitJobs(t, s, 1)[0]
+	if j.Bytes >= maxJobOps+20_000 || j.Status != jobstore.StatusAborted || j.EndReason != "too_large" {
+		t.Fatalf("got %d bytes, status %s, reason %s", j.Bytes, j.Status, j.EndReason)
+	}
+}

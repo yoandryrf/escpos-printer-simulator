@@ -1,9 +1,11 @@
 package escpos
 
 import (
+	"bytes"
 	"reflect"
 	"strings"
 	"testing"
+	"time"
 )
 
 // kinds returns the Kind of each op.
@@ -154,5 +156,40 @@ func TestHexIsTruncatedForLongOps(t *testing.T) {
 	ops := Decode(append([]byte("\x1dv0\x00\x08\x00\x08\x00"), make([]byte, 64)...))
 	if ops[0].Len != 72 || !strings.HasSuffix(ops[0].Hex, "…") {
 		t.Fatalf("got len %d hex %q", ops[0].Len, ops[0].Hex)
+	}
+}
+
+// feedChunks decodes data in 4 KB pieces, like a printer connection, and returns the time it took.
+func feedChunks(data []byte) ([]Op, time.Duration) {
+	start := time.Now()
+	d := NewDecoder()
+	var ops []Op
+	for i := 0; i < len(data); i += 4096 {
+		ops = append(ops, d.Feed(data[i:min(i+4096, len(data))])...)
+	}
+	return append(ops, d.Close()...), time.Since(start)
+}
+
+func TestLongTextRunIsSplitAndFast(t *testing.T) {
+	data := bytes.Repeat([]byte("A"), 8<<20)
+	ops, took := feedChunks(data)
+	if took > time.Second {
+		t.Fatalf("8 MB of text took %v", took)
+	}
+	if len(ops) != (8<<20)/maxTextRun || len(ops[0].Text) != maxTextRun {
+		t.Fatalf("got %d ops, first %d bytes", len(ops), len(ops[0].Text))
+	}
+	whole := Decode(data[:3*maxTextRun+10])
+	chunked, _ := feedChunks(data[:3*maxTextRun+10])
+	if !reflect.DeepEqual(whole, chunked) {
+		t.Fatal("chunked and whole decoding differ")
+	}
+}
+
+func TestPendingImageIsFast(t *testing.T) {
+	// GS v 0 with 72 bytes x 60000 rows announced; 4 MB arrive before the job ends.
+	data := append([]byte("\x1dv0\x00\x48\x00\x60\xea"), make([]byte, 4<<20)...)
+	if _, took := feedChunks(data); took > time.Second {
+		t.Fatalf("4 MB of pending image took %v", took)
 	}
 }

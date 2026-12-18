@@ -15,6 +15,13 @@ import (
 
 const maxWarnings = 100
 
+// A job that passes either limit is cut and stored as aborted with end reason too_large, so one
+// connection cannot fill memory or disk. Real receipts are a few KB to a few hundred KB.
+const (
+	maxJobBytes = 2 << 20
+	maxJobOps   = 50_000
+)
+
 // session is the active connection. Writes are serialized because ASB can be sent from Patch.
 type session struct {
 	conn net.Conn
@@ -66,6 +73,9 @@ func (p *Printer) handle(conn net.Conn) {
 		if f.Mode == "drop" && len(raw)+n >= f.AfterBytes {
 			n, err, reason = max(0, f.AfterBytes-len(raw)), nil, "drop"
 		}
+		if len(raw)+n > maxJobBytes {
+			n, err, reason = maxJobBytes-len(raw), nil, "too_large"
+		}
 		if n > 0 {
 			if len(raw) == 0 {
 				p.bus.Publish(events.Event{Type: "job.started", Data: job})
@@ -74,6 +84,9 @@ func (p *Printer) handle(conn net.Conn) {
 			for _, op := range dec.Feed(chunk[:n]) {
 				p.realtime(sess, op)
 				ops = append(ops, op)
+			}
+			if len(ops) >= maxJobOps {
+				ops, reason = ops[:maxJobOps], "too_large"
 			}
 		}
 		if reason == "" && err != nil {
@@ -205,7 +218,7 @@ func (p *Printer) finish(job jobstore.Job, raw []byte, ops []escpos.Op, reason s
 		job.Warnings = append(job.Warnings, fmt.Sprintf("... and %d more warnings", extra))
 	}
 	switch {
-	case reason == "drop":
+	case reason == "drop" || reason == "too_large":
 		job.Status = jobstore.StatusAborted
 	case p.State().Offline():
 		job.Status = jobstore.StatusHeld
