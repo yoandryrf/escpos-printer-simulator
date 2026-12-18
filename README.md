@@ -1,4 +1,4 @@
-# printersim
+# PrinterSim
 
 [![test](https://github.com/yoandryrf/network-printer-simulator/actions/workflows/test.yml/badge.svg)](https://github.com/yoandryrf/network-printer-simulator/actions/workflows/test.yml)
 
@@ -100,15 +100,18 @@ or `localhost` as host; any other name gets `403` (this stops web pages from rea
 through DNS rebinding). Add the names you use with `--allowed-hosts`, for example
 `--allowed-hosts printersim` when another Docker Compose service calls `http://printersim:8080`.
 
-- **Printers** (left): address, paper width, queue length, state switches, failure mode,
-  busy policy, idle timeout, and "Clear jobs".
-- **Jobs** (right, live over Server-Sent Events, newest first, filter by printer):
-  - the receipt drawn at real dot width (576 or 384 px), with logos, barcodes, QR codes,
-    bold/underline/reverse/size/alignment, cut lines and badges for drawer kick and beep;
-  - time, client IP:port, bytes, duration, end reason, status (`printed`, `held`, `aborted`), warnings;
-  - **Commands** tab: every decoded command with its offset and hex, next to a hex dump of the job;
-  - **Text** tab: the plain-text render;
-  - downloads of the raw `.bin` and the `.png`.
+- **Printers panel** (left, ☰ shows or hides it): one card per printer with a status dot (green, amber
+  for a warning or an active network failure, red when it cannot print), address, paper width, queue
+  length, and folding sections for state switches, network failure mode, busy policy, idle timeout,
+  and "Clear jobs".
+- **Ticket wall** (live over Server-Sent Events, newest first, filter by printer): each receipt drawn
+  at real dot width (576 or 384 px), with logos, barcodes, QR codes, bold/underline/reverse/size/alignment,
+  cut lines and badges for drawer kick and beep. Long tickets are cut with "See full".
+- **Detail panel** (click a ticket): status, time, client IP:port, bytes, duration, end reason, warnings,
+  the full receipt, the **Commands** tab (every decoded command with its offset and hex, next to a hex
+  dump of the job), the **Text** tab (plain-text render), and downloads of the raw `.bin` and the `.png`.
+- **Theme**: Auto (follows the system), light or dark; the choice is remembered. The page works from
+  phone to wide screens: on narrow screens the panels open over the wall.
 
 A job is cut at 2 MB or 50,000 commands (real receipts are a few KB to a few hundred KB): the data
 received so far is stored as `aborted` with end reason `too_large`, and the connection is closed.

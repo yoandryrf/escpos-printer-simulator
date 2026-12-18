@@ -3,33 +3,67 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>printersim</title>
+  <title>PrinterSim</title>
+  <script>
+    try {
+      const saved = localStorage.getItem('printersim.theme');
+      if (saved === 'light' || saved === 'dark') document.documentElement.dataset.theme = saved;
+    } catch { /* storage blocked */ }
+  </script>
   <link rel="stylesheet" href="app.css">
 </head>
 <body>
   <header class="top">
-    <h1>printersim</h1>
-    <span id="conn" class="pill"></span>
-    <label class="filter"><span data-i18n="show"></span>
-      <select id="filter"><option value="" data-i18n="allPrinters"></option></select>
-    </label>
-    <select id="lang" data-i18n-aria="language">
-      <option value="es">ES</option>
-      <option value="en">EN</option>
-    </select>
-    <button type="button" id="help-open" data-i18n="help"></button>
+    <button type="button" id="sidebar-toggle" class="icon-btn" aria-controls="printers" aria-expanded="false" data-i18n-aria="showPrinters">
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>
+    </button>
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 20 20"><path d="M5 2.5h10v14l-1.7-1.2-1.6 1.2-1.7-1.2-1.7 1.2-1.6-1.2L5 16.5z"/><path d="M7.5 6.5h5M7.5 9.5h5M7.5 12.5h3"/></svg>
+      </span>
+      <span class="brand-text"><strong>PrinterSim</strong><small data-i18n="tagline"></small></span>
+    </div>
+    <span id="conn" class="pill" role="status"></span>
+    <div class="top-actions">
+      <label class="filter"><span data-i18n="show"></span>
+        <select id="filter"><option value="" data-i18n="allPrinters"></option></select>
+      </label>
+      <div class="lang-menu">
+        <button type="button" id="lang" class="lang-btn" aria-haspopup="true" aria-expanded="false" data-i18n-aria="language"></button>
+        <div id="lang-list" class="lang-list" role="menu" hidden>
+          <button type="button" role="menuitemradio" data-lang="es"></button>
+          <button type="button" role="menuitemradio" data-lang="en"></button>
+        </div>
+      </div>
+      <div id="theme" class="seg" role="group" data-i18n-aria="theme">
+        <button type="button" data-theme-choice="auto" data-i18n="themeAuto"></button>
+        <button type="button" data-theme-choice="light" data-i18n-aria="themeLight" data-i18n-title="themeLight">☀</button>
+        <button type="button" data-theme-choice="dark" data-i18n-aria="themeDark" data-i18n-title="themeDark">☾</button>
+      </div>
+      <button type="button" id="help-open" class="btn" data-i18n="help"></button>
+    </div>
   </header>
-  <main>
-    <aside id="printers" data-i18n-aria="printers"></aside>
-    <section data-i18n-aria="jobs">
+  <div class="layout">
+    <aside id="printers" class="sidebar" data-i18n-aria="printers">
+      <div class="panel-head">
+        <h2 data-i18n="printers"></h2>
+        <button type="button" id="sidebar-close" class="icon-btn" data-i18n-aria="hidePrinters">✕</button>
+      </div>
+      <div id="printercards"></div>
+    </aside>
+    <main id="wall" data-i18n-aria="jobs">
+      <button type="button" id="new-pill" class="new-pill" hidden></button>
       <p class="empty" id="empty" data-i18n="noJobs"></p>
       <div id="joblist"></div>
-    </section>
-  </main>
+    </main>
+    <aside id="detail" class="detail" data-i18n-aria="jobDetail" hidden></aside>
+    <div id="backdrop" class="backdrop" hidden></div>
+  </div>
+  <div id="toasts" class="toasts" aria-live="polite"></div>
   <dialog id="help" aria-labelledby="help-title">
     <header>
       <h2 id="help-title" data-i18n="helpTitle"></h2>
-      <button type="button" id="help-close" data-i18n="close"></button>
+      <button type="button" id="help-close" class="btn" data-i18n="close"></button>
     </header>
     <div id="help-body"></div>
   </dialog>

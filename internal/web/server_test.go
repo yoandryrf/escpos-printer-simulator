@@ -85,8 +85,13 @@ func TestIndexServed(t *testing.T) {
 	e := newEnv(t)
 	res := e.get(t, "/", nil)
 	body, _ := io.ReadAll(res.Body)
-	if res.StatusCode != 200 || !strings.Contains(string(body), "<title>printersim</title>") {
+	page := string(body)
+	if res.StatusCode != 200 || !strings.Contains(page, "<title>PrinterSim</title>") {
 		t.Fatalf("status %d", res.StatusCode)
+	}
+	theme, css := strings.Index(page, "printersim.theme"), strings.Index(page, "app.css")
+	if theme < 0 || theme > css {
+		t.Fatal("the saved theme must be applied by an inline script before app.css loads")
 	}
 }
 
