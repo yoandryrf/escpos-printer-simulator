@@ -49,3 +49,22 @@ func TestDots(t *testing.T) {
 		t.Fatal("wrong dots")
 	}
 }
+
+func TestTextIsCutAtMaxLines(t *testing.T) {
+	for name, in := range map[string]string{
+		"ESC d 255":  strings.Repeat("\x1bd\xff", 50000),
+		"ESC J 255":  "\x1b3\x01" + strings.Repeat("\x1bJ\xff", 50000),
+		"line feeds": strings.Repeat("\n", maxTextLines+10),
+		"text lines": strings.Repeat("x\n", maxTextLines+10),
+		"cuts":       strings.Repeat("\x1dV\x00", maxTextLines+10),
+	} {
+		lines := strings.Split(strings.TrimSuffix(text(in, 80), "\n"), "\n")
+		if len(lines) != maxTextLines+1 || lines[maxTextLines] != "---- TRUNCATED ----" {
+			t.Errorf("%s: got %d lines, last %q", name, len(lines), lines[len(lines)-1])
+		}
+	}
+	short := strings.Split(strings.TrimSuffix(text(strings.Repeat("x\n", maxTextLines), 80), "\n"), "\n")
+	if len(short) != maxTextLines || short[len(short)-1] != "x" {
+		t.Errorf("exactly %d lines must not be cut: got %d", maxTextLines, len(short))
+	}
+}

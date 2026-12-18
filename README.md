@@ -104,6 +104,8 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
 
 A job is cut at 2 MB or 50,000 commands (real receipts are a few KB to a few hundred KB): the data
 received so far is stored as `aborted` with end reason `too_large`, and the connection is closed.
+The drawn receipt stops at about 5 m of paper and the text render at 2,000 lines; both say where
+they were cut.
 
 ## Printer states and status replies
 

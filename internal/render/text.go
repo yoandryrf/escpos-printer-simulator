@@ -24,15 +24,26 @@ func cellSize(font int) (w, h int) {
 	return 12, 24
 }
 
+// maxTextLines caps the plain-text render, like maxPaperDots caps the image, so a few bytes of
+// paper feed commands cannot build millions of empty lines.
+const maxTextLines = 2000
+
 // Text renders ops as plain text: one line per printed line, padded for justification,
-// with bracketed markers for images, codes, events and cuts.
+// with bracketed markers for images, codes, events and cuts. Past maxTextLines it stops
+// and ends with a "---- TRUNCATED ----" line.
 func Text(ops []escpos.Op, widthMM int) string {
 	t := &textRenderer{maxDots: Dots(widthMM), st: escpos.DefaultStyle()}
 	for _, op := range ops {
+		if t.truncated {
+			break
+		}
 		t.op(op)
 	}
-	if t.pending {
+	if t.pending && !t.truncated {
 		t.flush()
+	}
+	if t.truncated {
+		t.lines = append(t.lines, "---- TRUNCATED ----")
 	}
 	if len(t.lines) == 0 {
 		return ""
@@ -41,13 +52,14 @@ func Text(ops []escpos.Op, widthMM int) string {
 }
 
 type textRenderer struct {
-	maxDots int
-	st      escpos.Style
-	lines   []string
-	cur     []rune
-	dots    int
-	justify int
-	pending bool
+	maxDots   int
+	st        escpos.Style
+	lines     []string
+	cur       []rune
+	dots      int
+	justify   int
+	pending   bool
+	truncated bool
 }
 
 // op applies one op.
@@ -144,15 +156,24 @@ func (t *textRenderer) flush() {
 	if !t.pending {
 		line = ""
 	}
-	t.lines = append(t.lines, line)
+	t.add(line)
 	t.cur, t.dots, t.pending = nil, 0, false
 }
 
 // blank adds n empty lines.
 func (t *textRenderer) blank(n int) {
-	for ; n > 0; n-- {
-		t.lines = append(t.lines, "")
+	for ; n > 0 && !t.truncated; n-- {
+		t.add("")
 	}
+}
+
+// add appends one line, or marks the render truncated once maxTextLines lines exist.
+func (t *textRenderer) add(line string) {
+	if len(t.lines) >= maxTextLines {
+		t.truncated = true
+		return
+	}
+	t.lines = append(t.lines, line)
 }
 
 // marker ends any pending line and adds s on its own line, justified like text.
@@ -167,5 +188,5 @@ func (t *textRenderer) marker(s string) {
 	case free > 0 && t.st.Justify == 2:
 		s = strings.Repeat(" ", free) + s
 	}
-	t.lines = append(t.lines, s)
+	t.add(s)
 }
