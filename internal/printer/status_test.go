@@ -179,6 +179,18 @@ func TestEventsAndWarningsRecorded(t *testing.T) {
 	}
 }
 
+func TestEventsAreCapped(t *testing.T) {
+	p, s := newTestPrinter(t, nil)
+	send(t, p.Addr(), bytes.Repeat([]byte("\x1bi"), maxEvents+50))
+	j := waitJobs(t, s, 1)[0]
+	if len(j.Events) != maxEvents {
+		t.Fatalf("got %d events, want %d", len(j.Events), maxEvents)
+	}
+	if len(j.Warnings) != 1 || j.Warnings[0] != "... and 50 more events" {
+		t.Fatalf("warnings %v", j.Warnings)
+	}
+}
+
 func TestPatchValidation(t *testing.T) {
 	p, _ := newTestPrinter(t, nil)
 	for _, pt := range []Patch{

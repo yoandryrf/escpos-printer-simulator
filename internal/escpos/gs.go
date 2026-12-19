@@ -183,7 +183,7 @@ func (d *Decoder) barcode(b []byte, final bool) (int, *Op) {
 	var data []byte
 	var n int
 	if m <= 6 {
-		end := bytes.IndexByte(b[3:], 0)
+		end := bytes.IndexByte(b[3:min(len(b), 3+256)], 0)
 		if end < 0 {
 			if !final && len(b) < 3+256 {
 				return 0, nil

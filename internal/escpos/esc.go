@@ -166,7 +166,7 @@ func (d *Decoder) escArg(cmd, n byte) *Op {
 
 // tabs decodes ESC D n1..nk NUL (at most 32 positions).
 func (d *Decoder) tabs(b []byte, final bool) (int, *Op) {
-	end := bytes.IndexByte(b[2:], 0)
+	end := bytes.IndexByte(b[2:min(len(b), 2+33)], 0)
 	if end < 0 {
 		if !final && len(b) < 2+33 {
 			return 0, nil

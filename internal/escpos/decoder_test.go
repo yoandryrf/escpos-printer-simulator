@@ -140,6 +140,29 @@ func TestByteByByteEqualsWhole(t *testing.T) {
 	}
 }
 
+func TestFarNULIsNotSearchedWhole(t *testing.T) {
+	for name, data := range map[string][]byte{
+		"GS k form A": append(append([]byte("\x1dk\x04"), bytes.Repeat([]byte("A"), 300)...), 0),
+		"ESC D":       append(append([]byte("\x1bD"), bytes.Repeat([]byte{1}, 40)...), 0),
+	} {
+		whole := Decode(data)
+		d := NewDecoder()
+		var parts []Op
+		for i := range data {
+			parts = append(parts, d.Feed(data[i:i+1])...)
+		}
+		parts = append(parts, d.Close()...)
+		if !reflect.DeepEqual(whole, parts) {
+			t.Errorf("%s: whole and byte-by-byte decoding differ\nwhole %d ops\nparts %d ops", name, len(whole), len(parts))
+		}
+		for _, op := range whole {
+			if op.Barcode != nil && len(op.Barcode.Data) > 255 {
+				t.Errorf("%s: barcode with %d bytes of data", name, len(op.Barcode.Data))
+			}
+		}
+	}
+}
+
 func TestTruncatedAtClose(t *testing.T) {
 	d := NewDecoder()
 	ops := d.Feed([]byte("OK\n\x1dv0\x00\x10\x00\x10\x00\xff"))

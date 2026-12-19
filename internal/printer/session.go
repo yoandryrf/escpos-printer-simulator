@@ -13,7 +13,11 @@ import (
 	"github.com/yoandryrf/escpos-printer-simulator/internal/jobstore"
 )
 
-const maxWarnings = 100
+// Warnings and events kept per job; the rest is counted in one extra warning.
+const (
+	maxWarnings = 100
+	maxEvents   = 100
+)
 
 // A job that passes either limit is cut and stored as aborted with end reason too_large, so one
 // connection cannot fill memory or disk. Real receipts are a few KB to a few hundred KB. Like a real
@@ -200,7 +204,7 @@ func (p *Printer) finish(job jobstore.Job, raw []byte, ops []escpos.Op, reason s
 	job.DurationMs = job.EndedAt.Sub(job.StartedAt).Milliseconds()
 	job.Bytes = len(raw)
 	job.EndReason = reason
-	extra := 0
+	extra, extraEvents := 0, 0
 	for _, op := range ops {
 		if op.Warning != "" {
 			if len(job.Warnings) < maxWarnings {
@@ -209,21 +213,32 @@ func (p *Printer) finish(job jobstore.Job, raw []byte, ops []escpos.Op, reason s
 				extra++
 			}
 		}
+		var ev *jobstore.Event
 		switch op.Kind {
 		case escpos.KindDrawerKick:
-			job.Events = append(job.Events, jobstore.Event{Kind: "drawer_kick", Detail: fmt.Sprintf("pin %d", op.Kick.Pin), Offset: op.Offset})
+			ev = &jobstore.Event{Kind: "drawer_kick", Detail: fmt.Sprintf("pin %d", op.Kick.Pin), Offset: op.Offset}
 		case escpos.KindBeep:
-			job.Events = append(job.Events, jobstore.Event{Kind: "beep", Detail: fmt.Sprintf("x%d", op.Beep.Times), Offset: op.Offset})
+			ev = &jobstore.Event{Kind: "beep", Detail: fmt.Sprintf("x%d", op.Beep.Times), Offset: op.Offset}
 		case escpos.KindCut:
 			detail := "full"
 			if op.Cut.Partial {
 				detail = "partial"
 			}
-			job.Events = append(job.Events, jobstore.Event{Kind: "cut", Detail: detail, Offset: op.Offset})
+			ev = &jobstore.Event{Kind: "cut", Detail: detail, Offset: op.Offset}
+		}
+		if ev != nil {
+			if len(job.Events) < maxEvents {
+				job.Events = append(job.Events, *ev)
+			} else {
+				extraEvents++
+			}
 		}
 	}
 	if extra > 0 {
 		job.Warnings = append(job.Warnings, fmt.Sprintf("... and %d more warnings", extra))
+	}
+	if extraEvents > 0 {
+		job.Warnings = append(job.Warnings, fmt.Sprintf("... and %d more events", extraEvents))
 	}
 	switch {
 	case reason == "drop" || reason == "too_large":
