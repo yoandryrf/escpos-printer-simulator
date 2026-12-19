@@ -127,6 +127,25 @@ func TestJobTooManyBytesIsCut(t *testing.T) {
 	}
 }
 
+// A real printer never closes the connection because a job is big: past the limit the simulator keeps
+// reading and drops the rest, so the sender sees no error (only the stored job is cut).
+func TestJobTooManyBytesKeepsReading(t *testing.T) {
+	p, s := newTestPrinter(t, nil)
+	c, err := net.Dial("tcp", p.Addr())
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.SetWriteDeadline(time.Now().Add(10 * time.Second))
+	if _, err := c.Write(make([]byte, maxJobBytes+8<<20)); err != nil {
+		t.Fatalf("write past the limit failed: %v", err)
+	}
+	c.Close()
+	j := waitJobs(t, s, 1)[0]
+	if j.Bytes != maxJobBytes || j.Status != jobstore.StatusAborted || j.EndReason != "too_large" {
+		t.Fatalf("got %d bytes, status %s, reason %s", j.Bytes, j.Status, j.EndReason)
+	}
+}
+
 func TestJobTooManyCommandsIsCut(t *testing.T) {
 	p, s := newTestPrinter(t, nil)
 	sendIgnoringErrors(t, p.Addr(), []byte(strings.Repeat("\n", maxJobOps+20_000)))

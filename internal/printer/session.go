@@ -16,7 +16,8 @@ import (
 const maxWarnings = 100
 
 // A job that passes either limit is cut and stored as aborted with end reason too_large, so one
-// connection cannot fill memory or disk. Real receipts are a few KB to a few hundred KB.
+// connection cannot fill memory or disk. Real receipts are a few KB to a few hundred KB. Like a real
+// printer, the connection stays open: the rest is read and dropped until the sender closes.
 const (
 	maxJobBytes = 2 << 20
 	maxJobOps   = 50_000
@@ -62,6 +63,7 @@ func (p *Printer) handle(conn net.Conn) {
 	var ops []escpos.Op
 	buf := make([]byte, 4096)
 	reason := ""
+	tooLarge := false
 	for reason == "" {
 		f := p.Failure()
 		chunk := buf
@@ -73,8 +75,11 @@ func (p *Printer) handle(conn net.Conn) {
 		if f.Mode == "drop" && len(raw)+n >= f.AfterBytes {
 			n, err, reason = max(0, f.AfterBytes-len(raw)), nil, "drop"
 		}
-		if len(raw)+n > maxJobBytes {
-			n, err, reason = maxJobBytes-len(raw), nil, "too_large"
+		read := n
+		if tooLarge {
+			n = 0
+		} else if len(raw)+n > maxJobBytes {
+			n, tooLarge = maxJobBytes-len(raw), true
 		}
 		if n > 0 {
 			if len(raw) == 0 {
@@ -86,15 +91,18 @@ func (p *Printer) handle(conn net.Conn) {
 				ops = append(ops, op)
 			}
 			if len(ops) >= maxJobOps {
-				ops, reason = ops[:maxJobOps], "too_large"
+				ops, tooLarge = ops[:maxJobOps], true
 			}
 		}
 		if reason == "" && err != nil {
 			reason = endReason(err)
 		}
-		if reason == "" && f.Mode == "slow" && n > 0 && !p.sleep(time.Duration(n)*time.Second/time.Duration(f.BytesPerSec)) {
+		if reason == "" && f.Mode == "slow" && read > 0 && !p.sleep(time.Duration(read)*time.Second/time.Duration(f.BytesPerSec)) {
 			reason = "closed"
 		}
+	}
+	if tooLarge && reason != "drop" {
+		reason = "too_large"
 	}
 	if reason == "drop" {
 		reset(conn)

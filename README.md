@@ -114,7 +114,8 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
   phone to wide screens: on narrow screens the panels open over the wall.
 
 A job is cut at 2 MB or 50,000 commands (real receipts are a few KB to a few hundred KB): the data
-received so far is stored as `aborted` with end reason `too_large`, and the connection is closed.
+received so far is stored as `aborted` with end reason `too_large`. Like a real printer, the connection
+stays open: the rest is read and dropped until the sender closes.
 The drawn receipt stops at about 5 m of paper and the text render at 2,000 lines; both say where
 they were cut.
 
