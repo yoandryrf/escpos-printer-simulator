@@ -3,6 +3,7 @@ package render
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 )
@@ -103,5 +104,19 @@ func TestManyBadPositionsWarnOnce(t *testing.T) {
 func TestImagePushedOffThePaperWarns(t *testing.T) {
 	if _, last, w := blackSpan("\x1b$\x3b\x02"+bar, 80); last != 575 || len(w) != 1 {
 		t.Fatalf("last black dot %d, warnings %v", last, w)
+	}
+}
+
+// overprinted returns a job at the 50,000 command limit that prints 8x text over the same line.
+func overprinted() []escpos.Op {
+	return escpos.Decode([]byte("\x1d!\x77" + strings.Repeat("\x1b$\x00\x00MMMMMM", 25000)))
+}
+
+func TestOverprintingIsCapped(t *testing.T) {
+	start := time.Now()
+	_, warnings := Image(overprinted(), 80)
+	t.Logf("rendered in %v", time.Since(start))
+	if len(warnings) != 1 || !strings.Contains(warnings[0], "overprinting") {
+		t.Fatalf("want one overprinting warning, got %v", warnings)
 	}
 }

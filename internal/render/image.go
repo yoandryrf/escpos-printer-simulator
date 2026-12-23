@@ -18,6 +18,9 @@ const (
 	// maxPaperDots caps the rendered paper length (about 5 m at 203 dpi) so garbage input
 	// cannot allocate gigabytes; longer jobs are cut with a render warning.
 	maxPaperDots = 40000
+	// maxOverprint caps the dots drawn by line items, in times the longest paper. Without moving back
+	// a job cannot pass 1; moving back it could draw on one line forever.
+	maxOverprint = 2
 )
 
 // canvas is a white, 1-bit, downward-growing paper strip.
@@ -75,6 +78,8 @@ type imageRenderer struct {
 	justify  int
 	upside   bool
 	pending  bool
+	drawn    int  // dots covered by line items so far
+	full     bool // the maxOverprint budget is spent; nothing more is drawn
 	warnings []string
 }
 
@@ -84,7 +89,7 @@ func Image(ops []escpos.Op, widthMM int) (*image.Paletted, []string) {
 	dots := Dots(widthMM)
 	r := &imageRenderer{c: newCanvas(dots), dots: dots, y: topMargin, st: escpos.DefaultStyle()}
 	for _, op := range ops {
-		if r.y >= maxPaperDots {
+		if r.y >= maxPaperDots || r.full {
 			break
 		}
 		r.op(op)
@@ -179,6 +184,14 @@ func (r *imageRenderer) move(m *escpos.Move) {
 
 // add places an item on the current line, wrapping first if it does not fit.
 func (r *imageRenderer) add(it item) {
+	if r.full {
+		return
+	}
+	if r.drawn += it.w * it.h; r.drawn > maxOverprint*maxPaperDots*r.dots {
+		r.full = true
+		r.warnings = append(r.warnings, "receipt truncated: too much overprinting")
+		return
+	}
 	if (r.pending || r.pos > 0) && r.pos+it.w > r.printArea().width {
 		r.flush()
 	}
