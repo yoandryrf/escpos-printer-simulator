@@ -10,6 +10,9 @@ import (
 // maxLogoBytes is the logo memory of a printer. Real printers have 256 to 384 KB.
 const maxLogoBytes = 1 << 20
 
+// maxLogos is how many logos fit, whatever their size.
+const maxLogos = 512
+
 // Logos are the images kept in the printer's non-volatile memory, by key: "#n" for FS q logo n and
 // "G:xy" for the GS ( L logo with key characters xy.
 type Logos map[string]*Image
@@ -49,6 +52,9 @@ func (l *Logos) UnmarshalJSON(data []byte) error {
 func NewDecoderWith(logos Logos) *Decoder {
 	d := NewDecoder()
 	maps.Copy(d.logos, logos)
+	for _, im := range logos {
+		d.logoBytes += len(im.Bits)
+	}
 	return d
 }
 
@@ -65,23 +71,35 @@ func (d *Decoder) Logos() (Logos, bool) { return maps.Clone(d.logos), d.ownLogos
 // them gives the same ops, whatever the printer stores later.
 func (d *Decoder) UsedLogos() Logos { return d.usedLogos }
 
-// storeLogos adds logos after dropping the current ones that drop selects. It reports false, changing
-// nothing, if they do not fit in memory.
-func (d *Decoder) storeLogos(logos Logos, drop func(key string) bool) bool {
-	next, size := Logos{}, 0
-	for k, im := range d.logos {
-		if _, replaced := logos[k]; !replaced && !drop(k) {
-			next[k] = im
+// storeLogos adds logos after deleting the keys in drop. It reports false, changing nothing, if they do
+// not fit in memory. Its cost does not depend on how many logos are stored, because a job can hold
+// thousands of these commands.
+func (d *Decoder) storeLogos(logos Logos, drop ...string) bool {
+	size, count := d.logoBytes, len(d.logos)
+	remove := func(k string) {
+		if im := d.logos[k]; im != nil {
+			size -= len(im.Bits)
+			count--
 		}
 	}
-	maps.Copy(next, logos)
-	for _, im := range next {
-		size += len(im.Bits)
+	for _, k := range drop {
+		if logos[k] == nil {
+			remove(k)
+		}
 	}
-	if size > maxLogoBytes {
+	for k, im := range logos {
+		remove(k)
+		size += len(im.Bits)
+		count++
+	}
+	if len(logos) > 0 && (size > maxLogoBytes || count > maxLogos) {
 		return false
 	}
-	d.logos = next
+	for _, k := range drop {
+		delete(d.logos, k)
+	}
+	maps.Copy(d.logos, logos)
+	d.logoBytes = size
 	if d.ownLogos == nil {
 		d.ownLogos = map[string]bool{}
 	}
@@ -89,6 +107,17 @@ func (d *Decoder) storeLogos(logos Logos, drop func(key string) bool) bool {
 		d.ownLogos[k] = true
 	}
 	return true
+}
+
+// logoKeys returns the keys of the stored logos that start with prefix.
+func (d *Decoder) logoKeys(prefix string) []string {
+	var keys []string
+	for k := range d.logos {
+		if strings.HasPrefix(k, prefix) {
+			keys = append(keys, k)
+		}
+	}
+	return keys
 }
 
 // printLogo returns the image op of the logo with key, or a missing logo op shown as label.
@@ -121,7 +150,7 @@ func (d *Decoder) fsLogos(b []byte, n int) *Op {
 		}
 		i += x * y * 8
 	}
-	if !d.storeLogos(logos, func(k string) bool { return strings.HasPrefix(k, "#") }) {
+	if !d.storeLogos(logos, d.logoKeys("#")...) {
 		return warn("FS q", "not enough memory for the logos")
 	}
 	return &Op{Kind: KindDefineImage, Name: fmt.Sprintf("FS q store %d logos", len(logos))}
@@ -139,7 +168,7 @@ func (d *Decoder) gsLogo(p []byte) *Op {
 		if string(p[2:5]) != "CLR" {
 			return warn(name, "missing CLR")
 		}
-		d.storeLogos(nil, func(k string) bool { return strings.HasPrefix(k, "G:") })
+		d.storeLogos(nil, d.logoKeys("G:")...)
 		return &Op{Kind: KindConfig, Name: name + " delete all logos"}
 	}
 	if p[at] < 32 || p[at] > 126 || p[at+1] < 32 || p[at+1] > 126 {
@@ -149,7 +178,7 @@ func (d *Decoder) gsLogo(p []byte) *Op {
 	label := "logo " + string(p[at:at+2])
 	switch p[1] {
 	case 66:
-		d.storeLogos(nil, func(k string) bool { return k == key })
+		d.storeLogos(nil, key)
 		return &Op{Kind: KindConfig, Name: name + " delete " + label}
 	case 69:
 		return d.printLogo(name, key, label, min(max(1, int(p[4])), 2), min(max(1, int(p[5])), 2))
@@ -159,7 +188,7 @@ func (d *Decoder) gsLogo(p []byte) *Op {
 	if size == 0 || len(p)-11 < size {
 		return warn(name, "logo data shorter than declared")
 	}
-	if !d.storeLogos(Logos{key: rowImage("logo", p[11:11+size], w, h)}, func(string) bool { return false }) {
+	if !d.storeLogos(Logos{key: rowImage("logo", p[11:11+size], w, h)}) {
 		return warn(name, "not enough memory for the logo")
 	}
 	return &Op{Kind: KindDefineImage, Name: fmt.Sprintf("%s store %s %dx%d", name, label, w, h)}

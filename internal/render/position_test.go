@@ -120,3 +120,15 @@ func TestOverprintingIsCapped(t *testing.T) {
 		t.Fatalf("want one overprinting warning, got %v", warnings)
 	}
 }
+
+func TestWideImagesAreFast(t *testing.T) {
+	// A 1 MB logo 65536 dots wide, of which the paper shows 576, printed many times with few bytes.
+	job := append([]byte("\x1cq\x01\x00\x20\x10\x00"), make([]byte, 0x2000*0x10*8)...)
+	ops := escpos.Decode(append(job, strings.Repeat("\x1cp\x01\x03", 300)...))
+	start := time.Now()
+	Image(ops, 80)
+	t.Logf("rendered in %v", time.Since(start))
+	if e := time.Since(start); e > 2*time.Second {
+		t.Fatalf("took %v", e)
+	}
+}

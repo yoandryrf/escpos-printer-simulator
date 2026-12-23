@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"testing"
+	"time"
 )
 
 // fsq stores two logos: 1 is an 8x8 black square and 2 a 16x8 one with only its first column black.
@@ -98,5 +99,40 @@ func TestLogoMemoryIsLimited(t *testing.T) {
 	}
 	if l, _ := d.Logos(); len(l) != 1 {
 		t.Fatalf("%d logos, want only the first", len(l))
+	}
+}
+
+func TestManyLogosAreFast(t *testing.T) {
+	var job []byte
+	for i := 0; i < 50000; i++ {
+		job = append(job, "\x1d(L\x0c\x000C0"...)
+		job = append(job, byte(32+i/95%95), byte(32+i%95))
+		job = append(job, "\x01\x08\x00\x01\x001\xff"...)
+	}
+	start := time.Now()
+	d := NewDecoder()
+	d.Feed(job)
+	t.Logf("50000 logos stored in %v", time.Since(start))
+	if l, _ := d.Logos(); len(l) > maxLogos {
+		t.Fatalf("%d logos stored, limit %d", len(l), maxLogos)
+	}
+	if e := time.Since(start); e > 2*time.Second {
+		t.Fatalf("took %v", e)
+	}
+}
+
+func TestLogoMemoryIsFreed(t *testing.T) {
+	big := append([]byte("\x1cq\x01\x00\x01\x00\x01"), make([]byte, 256*256*8)...) // half the memory
+	stored, _ := func() (Logos, bool) { d := NewDecoder(); d.Feed(big); return d.Logos() }()
+	d := NewDecoderWith(stored)
+	for i := 0; i < 5; i++ { // each one replaces the last, so it always fits
+		for _, op := range d.Feed([]byte(string(big) + gsStore + gsStore + "\x1d(L\x04\x000BG1\x1d(L\x04\x000BG1")) {
+			if op.Warning != "" {
+				t.Fatalf("round %d: %+v", i, op)
+			}
+		}
+	}
+	if want := len(stored["#1"].Bits); d.logoBytes != want || len(d.logos) != 1 {
+		t.Fatalf("%d bytes in %d logos, want %d in 1", d.logoBytes, len(d.logos), want)
 	}
 }

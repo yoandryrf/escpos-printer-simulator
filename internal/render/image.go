@@ -339,8 +339,9 @@ func (r *imageRenderer) image(im *escpos.Image) {
 		r.warnings = append(r.warnings, fmt.Sprintf("%s image is %d dots wide and starts at dot %d, paper is %d", im.Source, w, x, r.dots))
 	}
 	it := item{w: w, h: h, draw: func(c *canvas, x0, y0 int) {
+		visible := min(w, r.dots-x0) // an image can be far wider than the paper
 		for y := 0; y < h && y0+y < maxPaperDots; y++ {
-			for x := 0; x < w; x++ {
+			for x := 0; x < visible; x++ {
 				if im.At(x/sx, y/sy) {
 					c.set(x0+x, y0+y, true)
 				}

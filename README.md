@@ -131,7 +131,7 @@ they were cut.
 ## Logos stored in the printer
 
 Many shops store their logo in the printer once and each ticket only asks for it. Every virtual printer has
-that memory too: `FS q` or `GS ( L` fn 67 store logos (1 MB per printer), and `FS p` or `GS ( L` fn 69 print them.
+that memory too: `FS q` or `GS ( L` fn 67 store logos (up to 512 and 1 MB per printer), and `FS p` or `GS ( L` fn 69 print them.
 Logos survive restarts (`<jobs-dir>/<printer>.logos`) and "Clear jobs", and a ticket keeps the logo it was
 printed with even if you store another one later.
 

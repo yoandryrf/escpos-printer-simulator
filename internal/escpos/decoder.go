@@ -19,6 +19,7 @@ type Decoder struct {
 	downloaded *Image
 	graphics   *Image
 	logos      Logos           // non-volatile memory
+	logoBytes  int             // size of logos
 	ownLogos   map[string]bool // logos stored by this data; nil if it changed none
 	usedLogos  Logos
 	midLine    bool // something was placed on the current line
