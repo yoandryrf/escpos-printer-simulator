@@ -549,7 +549,6 @@ function renderDetail() {
   if (!j) return;
   const id = encodeURIComponent(j.id);
   const done = j.status !== 'receiving';
-  const warnings = j.warnings || [];
   const tab = (key) => `<button type="button" role="tab" data-tab="${key}" aria-selected="${state.tab === key}">${t(key)}</button>`;
   panel.innerHTML = `
     <header class="detail-head">
@@ -570,7 +569,7 @@ function renderDetail() {
     ${done ? `
       <div class="tabs" role="tablist">${tab('receipt')}${tab('commands')}${tab('text')}</div>
       <div class="tab-panel" role="tabpanel"></div>
-      ${warnings.length ? `<details class="warnings"><summary>${t('warningsTitle')} (${warnings.length})</summary><ul>${warnings.map((w) => `<li>${esc(w)}</li>`).join('')}</ul></details>` : ''}
+      <div data-warnings>${warningsView(j.warnings || [])}</div>
       <div class="downloads">
         <a class="btn" href="/api/jobs/${id}/raw" download="${esc(j.id)}.bin">↓ .bin</a>
         <a class="btn" href="/api/jobs/${id}/png" download="${esc(j.id)}.png">↓ .png</a>
@@ -589,7 +588,41 @@ function renderDetail() {
     });
   }
   panel.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; showTab(j); }));
-  if (done) showTab(j);
+  if (done) {
+    showTab(j);
+    showRenderWarnings(j);
+  }
+}
+
+/** Returns the collapsible list of warnings, or nothing if there are none. It lists at most 100. */
+function warningsView(warnings) {
+  if (!warnings.length) return '';
+  const more = warnings.length > 100 ? '<li>…</li>' : '';
+  return `<details class="warnings"><summary>${t('warningsTitle')} (${warnings.length})</summary><ul>${warnings.slice(0, 100).map((w) => `<li>${esc(w)}</li>`).join('')}${more}</ul></details>`;
+}
+
+/**
+ * Loads the decoded job once while its detail panel is open.
+ * @param {object} j job shown in the panel
+ * @returns {Promise<object>} the job with its ops, text and render warnings
+ */
+function loadDetail(j) {
+  if (!state.detail || state.detail.id !== j.id) {
+    const data = api('GET', '/api/jobs/' + encodeURIComponent(j.id));
+    const detail = { id: j.id, data };
+    state.detail = detail;
+    data.catch(() => { if (state.detail === detail) state.detail = null; }); // the next try asks again
+  }
+  return state.detail.data;
+}
+
+/** Adds to the detail panel of job j what did not fit on the paper, which is only known by drawing the ticket. */
+async function showRenderWarnings(j) {
+  try {
+    const found = (await loadDetail(j)).render_warnings;
+    const box = $('#detail [data-warnings]');
+    if (found && box && state.open === j.id) box.innerHTML = warningsView([...(j.warnings || []), ...found]);
+  } catch { /* the Commands and Text tabs show the error */ }
 }
 
 /**
@@ -608,9 +641,8 @@ async function showTab(j) {
   const tabNow = state.tab;
   const stale = () => state.open !== j.id || state.tab !== tabNow;
   try {
-    const d = state.detail && state.detail.id === j.id ? state.detail.data : await api('GET', '/api/jobs/' + encodeURIComponent(j.id));
+    const d = await loadDetail(j);
     if (stale()) return;
-    state.detail = { id: j.id, data: d };
     box.innerHTML = tabNow === 'text' ? `<pre class="text">${esc(d.text)}</pre>` : commandsView(d);
   } catch (e) {
     if (!stale()) box.textContent = e.message;

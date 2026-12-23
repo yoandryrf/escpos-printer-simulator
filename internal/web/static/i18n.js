@@ -114,7 +114,7 @@ const HELP = {
       <li><b>Text</b>: plain text of the ticket.</li>
       <li><b>.bin / .png</b>: download the raw bytes or the image.</li>
       <li><b>Print again on</b>: sends the same ticket to the printer you pick, for example to compare 80 and 58 mm paper.</li>
-      <li><b>Warnings</b>: commands that are unknown or not emulated. The rest of the ticket still prints.</li>
+      <li><b>Warnings</b>: commands that are unknown or not emulated, and images or codes that do not fit on the paper. The rest of the ticket still prints.</li>
     </ul>
     <h3>Top bar</h3>
     <ul>
@@ -181,7 +181,7 @@ const HELP = {
       <li><b>Texto</b>: el texto plano del ticket.</li>
       <li><b>.bin / .png</b>: descarga los bytes originales o la imagen.</li>
       <li><b>Imprimir otra vez en</b>: envía el mismo ticket a la impresora que elijas, por ejemplo para comparar papel de 80 y 58 mm.</li>
-      <li><b>Avisos</b>: comandos desconocidos o no emulados. El resto del ticket se imprime igual.</li>
+      <li><b>Avisos</b>: comandos desconocidos o no emulados, e imágenes o códigos que no caben en el papel. El resto del ticket se imprime igual.</li>
     </ul>
     <h3>Barra superior</h3>
     <ul>

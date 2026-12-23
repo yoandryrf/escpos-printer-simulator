@@ -462,7 +462,7 @@ If a ticket looks wrong, [open an issue](https://github.com/yoandryrf/escpos-pri
   (`FS` commands), other `GS ( L` functions (key lists, column format, RAM graphics),
   truncated PDF417 (drawn in full), MaxiCode / DataMatrix and other 2D codes (`GS ( k` cn ≠ 48, 49), UPC-E barcodes (shown as a text marker),
   90° rotation (`ESC V`), reverse feed (`ESC e`).
-- A PDF417 symbol that does not fit shows `[PDF417]` and adds a line to `render_warnings` in the API; a real printer prints nothing.
+- A PDF417 symbol that does not fit shows `[PDF417]` and a warning in the ticket details; a real printer prints nothing.
 - QR model 1 and Micro QR are drawn as model 2.
 - `GS a` (ASB) applies to the connection that sent it and is reset when that connection ends.
 - Images wider than the paper are clipped at the paper edge, like a real printer.
