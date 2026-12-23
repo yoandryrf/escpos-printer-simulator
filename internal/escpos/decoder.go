@@ -9,6 +9,10 @@ import (
 // is not scanned again on every Feed.
 const maxTextRun = 4096
 
+// maxPrintedData caps the PDF417 data that the print ops of one job carry. A few bytes print the stored
+// data again, so without it a small job could grow to gigabytes.
+const maxPrintedData = 1 << 20
+
 // Decoder turns a byte stream into Ops incrementally. Feed may be called with arbitrary chunks;
 // commands split across chunks are completed on the next Feed. Not safe for concurrent use.
 type Decoder struct {
@@ -17,6 +21,7 @@ type Decoder struct {
 	st         Style
 	qr         QR
 	pdf417     PDF417
+	printed    int // bytes of PDF417 data in print ops so far
 	downloaded *Image
 	graphics   *Image
 	logos      Logos           // non-volatile memory

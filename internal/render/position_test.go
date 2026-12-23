@@ -146,3 +146,31 @@ func TestManyPDF417AreFast(t *testing.T) {
 		}
 	}
 }
+
+// repeatedSymbol returns a job of about 120 KB that stores 60 KB of data and prints it 7000 times, for the
+// GS ( k code type cn.
+func repeatedSymbol(cn string) []escpos.Op {
+	k := func(s string) string {
+		n := len(s) + 1
+		return "\x1d(k" + string([]byte{byte(n), byte(n >> 8)}) + cn + s
+	}
+	return escpos.Decode([]byte(k("P0"+strings.Repeat("\x01", 60000)) + strings.Repeat(k("Q0"), 7000)))
+}
+
+func TestRepeatedPDF417DataIsLimited(t *testing.T) {
+	ops := repeatedSymbol("0")
+	size := 0
+	for _, op := range ops {
+		if op.PDF417 != nil {
+			size += len(op.PDF417.Data)
+		}
+	}
+	text := len(Text(ops, 80))
+	t.Logf("%d MB in ops, %d MB of text", size>>20, text>>20)
+	if size > 2<<20 || text > 8<<20 {
+		t.Error("a small job must not grow this much")
+	}
+	if ops[len(ops)-1].Warning == "" {
+		t.Error("symbols past the limit must warn")
+	}
+}

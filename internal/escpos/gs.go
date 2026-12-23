@@ -301,6 +301,9 @@ func (d *Decoder) pdf417Cmd(p []byte) *Op {
 		if s.Data == "" {
 			return warn("GS ( k print PDF417", "no PDF417 data stored")
 		}
+		if d.printed += len(s.Data); d.printed > maxPrintedData {
+			return warn("GS ( k print PDF417", "too much PDF417 data in one job")
+		}
 		symbol := *s
 		return &Op{Kind: KindPDF417, Name: "GS ( k print PDF417", PDF417: &symbol, Style: d.style()}
 	}
