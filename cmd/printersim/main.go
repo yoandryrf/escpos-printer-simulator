@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/yoandryrf/escpos-printer-simulator/internal/config"
-	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/events"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/jobstore"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/printer"
@@ -90,8 +89,8 @@ func printConsole(ctx context.Context, bus *events.Bus, store *jobstore.Store, r
 			if j, ok := ev.Data.(jobstore.Job); ok && ev.Type == "job.finished" {
 				fmt.Println(consoleLine(j))
 				if render {
-					if raw, err := store.Raw(j.ID); err == nil {
-						fmt.Print(indent(rendertext.Text(escpos.Decode(raw), widths[j.Printer])))
+					if ops, err := store.Ops(j.ID); err == nil {
+						fmt.Print(indent(rendertext.Text(ops, widths[j.Printer])))
 					}
 				}
 			}

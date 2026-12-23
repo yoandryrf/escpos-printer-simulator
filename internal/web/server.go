@@ -168,7 +168,11 @@ func (s *Server) getJob(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
-	ops := escpos.Decode(raw)
+	ops, err := s.store.Ops(j.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
 	width := s.width(j.Printer)
 	_, warnings := render.Image(ops, width)
 	writeJSON(w, http.StatusOK, jobDetail{Job: j, RawBase64: base64.StdEncoding.EncodeToString(raw), Ops: ops,
@@ -188,11 +192,16 @@ func (s *Server) rawJob(w http.ResponseWriter, r *http.Request) {
 
 // pngJob handles GET /api/jobs/{id}/png.
 func (s *Server) pngJob(w http.ResponseWriter, r *http.Request) {
-	j, raw, ok := s.job(w, r)
+	j, _, ok := s.job(w, r)
 	if !ok {
 		return
 	}
-	png, _, err := render.PNG(escpos.Decode(raw), s.width(j.Printer))
+	ops, err := s.store.Ops(j.ID)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, err.Error())
+		return
+	}
+	png, _, err := render.PNG(ops, s.width(j.Printer))
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return

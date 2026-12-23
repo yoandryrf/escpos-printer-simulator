@@ -3,6 +3,7 @@ package escpos
 import (
 	"bytes"
 	"fmt"
+	"strings"
 )
 
 var barcodeTypes = map[byte]string{
@@ -120,7 +121,13 @@ func (d *Decoder) gs(b []byte, final bool) (int, *Op) {
 		if !has(total) {
 			return 0, nil
 		}
-		return total, warn("GS 8 L", "large graphics not supported")
+		if b[2] != 'L' {
+			return total, warn("GS 8 "+cmdName(b[2]), "not supported")
+		}
+		op := d.graphicsCmd(b[7:total])
+		op.Name = strings.Replace(op.Name, "GS ( L", "GS 8 L", 1)
+		op.Warning = strings.Replace(op.Warning, "GS ( L", "GS 8 L", 1)
+		return total, op
 	case 'L', 'W':
 		if !has(4) {
 			return 0, nil
@@ -273,12 +280,15 @@ func (d *Decoder) qrCmd(p []byte) *Op {
 	}
 }
 
-// graphicsCmd handles GS ( L with p = m fn params...; fn 112 stores, fn 2/50 prints.
+// graphicsCmd handles GS ( L with p = m fn params...; fn 112 stores, fn 2/50 prints,
+// fn 65-69 handle logos.
 func (d *Decoder) graphicsCmd(p []byte) *Op {
 	if len(p) < 2 {
 		return warn("GS ( L", "missing m/fn")
 	}
 	switch p[1] {
+	case 65, 66, 67, 69:
+		return d.gsLogo(p)
 	case 112:
 		if len(p) < 10 {
 			return warn("GS ( L fn=112", "header too short")

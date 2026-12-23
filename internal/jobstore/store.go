@@ -13,6 +13,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/events"
 )
 
@@ -46,6 +47,9 @@ type Job struct {
 	EndReason  string    `json:"end_reason"`
 	Warnings   []string  `json:"warnings"`
 	Events     []Event   `json:"events"`
+	// Logos are the printer logos the job used but did not store itself. Save keeps them in their own
+	// file; jobs read back from the store leave this empty and Ops applies them.
+	Logos escpos.Logos `json:"-"`
 }
 
 // Retention limits stored jobs per printer. Zero disables a limit.
@@ -125,6 +129,12 @@ func (s *Store) Save(job Job, raw []byte) error {
 	if err := os.WriteFile(s.base(&j)+".bin", raw, 0o644); err != nil {
 		return err
 	}
+	if len(j.Logos) > 0 {
+		if err := writeLogos(s.base(&j)+".logos", j.Logos); err != nil {
+			return err
+		}
+		j.Logos = nil
+	}
 	if err := s.writeMeta(&j); err != nil {
 		return err
 	}
@@ -202,6 +212,61 @@ func (s *Store) Raw(id string) ([]byte, error) {
 	return os.ReadFile(s.base(j) + ".bin")
 }
 
+// Ops decodes the stored job, with the printer logos it used.
+func (s *Store) Ops(id string) ([]escpos.Op, error) {
+	raw, err := s.Raw(id)
+	if err != nil {
+		return nil, err
+	}
+	s.mu.Lock()
+	j, ok := s.byID[id]
+	s.mu.Unlock()
+	if !ok {
+		return nil, os.ErrNotExist
+	}
+	logos, err := readLogos(s.base(j) + ".logos")
+	if err != nil {
+		return nil, err
+	}
+	return escpos.DecodeWith(raw, logos), nil
+}
+
+// PrinterLogos returns the logos stored in printer; none if it never stored any.
+func (s *Store) PrinterLogos(printer string) (escpos.Logos, error) {
+	return readLogos(filepath.Join(s.dir, printer+".logos"))
+}
+
+// SavePrinterLogos replaces the logos stored in printer. They are kept apart from its jobs, so deleting
+// the jobs does not delete them.
+func (s *Store) SavePrinterLogos(printer string, logos escpos.Logos) error {
+	return writeLogos(filepath.Join(s.dir, printer+".logos"), logos)
+}
+
+// readLogos reads a file written by writeLogos; a missing file means no logos.
+func readLogos(path string) (escpos.Logos, error) {
+	data, err := os.ReadFile(path)
+	if os.IsNotExist(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	var logos escpos.Logos
+	if err := json.Unmarshal(data, &logos); err != nil {
+		return nil, fmt.Errorf("%s: %w", path, err)
+	}
+	return logos, nil
+}
+
+// writeLogos writes logos to path.
+func writeLogos(path string, logos escpos.Logos) error {
+	data, err := json.Marshal(logos)
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(path, data, 0o644)
+}
+
 // Delete removes all jobs of printer from memory and disk and publishes job.deleted.
 func (s *Store) Delete(printer string) error {
 	s.mu.Lock()
@@ -257,6 +322,7 @@ func (s *Store) applyRetention(printer string) {
 	for _, j := range list[:cut] {
 		os.Remove(s.base(j) + ".bin")
 		os.Remove(s.base(j) + ".json")
+		os.Remove(s.base(j) + ".logos")
 		delete(s.byID, j.ID)
 	}
 	s.jobs[printer] = append([]*Job(nil), list[cut:]...)

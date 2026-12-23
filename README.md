@@ -128,6 +128,16 @@ stays open: the rest is read and dropped until the sender closes.
 The drawn receipt stops at about 5 m of paper and the text render at 2,000 lines; both say where
 they were cut.
 
+## Logos stored in the printer
+
+Many shops store their logo in the printer once and each ticket only asks for it. Every virtual printer has
+that memory too: `FS q` or `GS ( L` fn 67 store logos (1 MB per printer), and `FS p` or `GS ( L` fn 69 print them.
+Logos survive restarts (`<jobs-dir>/<printer>.logos`) and "Clear jobs", and a ticket keeps the logo it was
+printed with even if you store another one later.
+
+If a ticket asks for a logo the simulator does not have, it shows `[LOGO 1 NOT STORED]` and a warning. Send
+the simulator the same data that stored the logo in the real printer, for example with "Print file".
+
 ## Printer states and status replies
 
 States can be combined and changed at runtime from the UI or `PATCH /api/printers/{name}`:
@@ -395,7 +405,8 @@ with socket.create_connection(("127.0.0.1", 9100), timeout=3) as s:
 | Position | `ESC $`, `ESC \`, `GS L`, `GS W` (1 unit = 1 dot) |
 | Characters | `ESC t` 0 CP437, 2 CP850, 16 WPC1252, 17 CP866, 18 CP852, 19 CP858; `ESC R` 0–12 |
 | Feed / cut | `ESC d`, `ESC J`, `GS V` (0, 1, 48, 49, 65, 66, 97, 98, 103, 104), `ESC i`, `ESC m` |
-| Images | `GS v 0`, `ESC *` (0, 1, 32, 33), `GS *` + `GS /`, `GS ( L` fn 112 + fn 50 |
+| Images | `GS v 0`, `ESC *` (0, 1, 32, 33), `GS *` + `GS /`, `GS ( L` / `GS 8 L` fn 112 + fn 50 |
+| Logos | `FS q`, `FS p`, `GS ( L` / `GS 8 L` fn 65, 66, 67, 69 (see [Logos](#logos-stored-in-the-printer)) |
 | Barcodes | `GS k` (UPC-A, EAN13, EAN8, CODE39, ITF, CODABAR, CODE93, CODE128), `GS h`, `GS w`, `GS H`, `GS f` |
 | QR | `GS ( k` cn 49: model, size, error level, store, print |
 | Events | `ESC p`, `DLE DC4 1`, `ESC B`, `ESC ( A` |
@@ -430,7 +441,7 @@ go test ./internal/escpos -run '^$' -fuzz FuzzDecoder -fuzztime 60s
 
 Fixtures live in `testdata/synthetic` (generated once with
 `testdata/gen/php/gen.php` — mike42/escpos-php via Composer — and `testdata/gen/py/gen.py` —
-python-escpos in a local venv), except `layout-columns.bin`, written by hand. Each `.bin` has
+python-escpos in a local venv), except `layout-columns.bin` and `logos.bin`, written by hand. Each `.bin` has
 `.ops.json`, `.txt` and `.png` goldens next to it.
 
 ## Known gaps vs real hardware
@@ -442,7 +453,7 @@ python-escpos in a local venv), except `layout-columns.bin`, written by hand. Ea
   printer's internal font: same columns, different glyphs. Go Mono draws the few symbols it lacks.
 - Not emulated (skipped with a warning): page mode (`ESC L`, `ESC W`, `ESC S`), motion
   units (`GS P`), user-defined characters (`ESC &`), kanji mode
-  (`FS` commands), NV images (`FS p`, `FS q`, `GS ( L` other than fn 112/50, `GS 8 L`),
+  (`FS` commands), other `GS ( L` functions (key lists, column format, RAM graphics),
   PDF417 / MaxiCode / DataMatrix (`GS ( k` cn ≠ 49), UPC-E barcodes (shown as a text marker),
   90° rotation (`ESC V`), reverse feed (`ESC e`).
 - QR model 1 and Micro QR are drawn as model 2.

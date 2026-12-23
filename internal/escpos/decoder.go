@@ -18,12 +18,15 @@ type Decoder struct {
 	qr         QR
 	downloaded *Image
 	graphics   *Image
+	logos      Logos           // non-volatile memory
+	ownLogos   map[string]bool // logos stored by this data; nil if it changed none
+	usedLogos  Logos
 	midLine    bool // something was placed on the current line
 }
 
 // NewDecoder returns a decoder in power-on state.
 func NewDecoder() *Decoder {
-	d := &Decoder{}
+	d := &Decoder{logos: Logos{}}
 	d.reset()
 	return d
 }
@@ -86,7 +89,7 @@ func (d *Decoder) trackLine(op *Op) {
 		d.midLine = d.midLine || op.Move.Dots != 0
 	case KindImage:
 		d.midLine = op.Image.Inline
-	case KindInit, KindLF, KindFeedLines, KindFeedDots, KindCut, KindBarcode, KindQR, KindDrawerKick, KindBeep:
+	case KindInit, KindLF, KindFeedLines, KindFeedDots, KindCut, KindBarcode, KindQR, KindMissingLogo, KindDrawerKick, KindBeep:
 		d.midLine = false
 	}
 }

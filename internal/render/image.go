@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"strings"
 
 	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 )
@@ -140,6 +141,9 @@ func (r *imageRenderer) op(op escpos.Op) {
 		r.y += op.N
 	case escpos.KindImage:
 		r.image(op.Image)
+	case escpos.KindMissingLogo:
+		r.endLine()
+		r.label("["+strings.ToUpper(op.Text)+" NOT STORED]", 0)
 	case escpos.KindBarcode:
 		r.endLine()
 		r.barcode(op.Barcode)

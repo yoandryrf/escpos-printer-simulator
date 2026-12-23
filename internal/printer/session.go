@@ -62,7 +62,7 @@ func (p *Printer) handle(conn net.Conn) {
 	start := time.Now()
 	job := jobstore.Job{ID: p.store.NewID(p.cfg.Name, start), Printer: p.cfg.Name, Client: conn.RemoteAddr().String(),
 		StartedAt: start, Status: jobstore.StatusReceiving}
-	dec := escpos.NewDecoder()
+	dec := escpos.NewDecoderWith(p.logos)
 	var raw []byte
 	var ops []escpos.Op
 	buf := make([]byte, 4096)
@@ -116,6 +116,13 @@ func (p *Printer) handle(conn net.Conn) {
 		return
 	}
 	ops = append(ops, dec.Close()...)
+	job.Logos = dec.UsedLogos()
+	if logos, changed := dec.Logos(); changed {
+		p.logos = logos
+		if err := p.store.SavePrinterLogos(p.cfg.Name, logos); err != nil {
+			p.log.Error("save logos", "err", err)
+		}
+	}
 	p.finish(job, raw, ops, reason)
 }
 

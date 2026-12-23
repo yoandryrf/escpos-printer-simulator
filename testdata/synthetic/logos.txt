@@ -1,0 +1,9 @@
+                     FS p 1
+                 [IMAGE 128x64]
+                  Double size
+                [IMAGE 256x128]
+                   GS ( L G1
+                 [IMAGE 128x64]
+                    Missing
+              [LOGO 2 NOT STORED]
+---- CUT ----

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/yoandryrf/escpos-printer-simulator/internal/config"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/events"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/jobstore"
 )
@@ -48,6 +49,8 @@ type Printer struct {
 	failure     Failure
 	changed     chan struct{}
 
+	logos escpos.Logos // non-volatile memory; only the job worker uses it once started
+
 	queue   chan net.Conn
 	pending atomic.Int32
 	done    chan struct{}
@@ -67,8 +70,13 @@ func New(cfg config.Printer, store *jobstore.Store, bus *events.Bus, log *slog.L
 func (p *Printer) Name() string { return p.cfg.Name }
 func (p *Printer) Width() int   { return p.cfg.Width }
 
-// Start opens the listener and starts the accept loop and the single job worker.
+// Start loads the stored logos, opens the listener and starts the accept loop and the single job worker.
 func (p *Printer) Start() error {
+	logos, err := p.store.PrinterLogos(p.cfg.Name)
+	if err != nil {
+		p.log.Warn("stored logos ignored", "err", err)
+	}
+	p.logos = logos
 	if err := p.listen(); err != nil {
 		return err
 	}

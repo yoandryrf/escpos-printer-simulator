@@ -100,7 +100,7 @@ const HELP = {
     <h4>Buttons</h4>
     <ul>
       <li><b>Print test ticket</b>: sends a sample ticket to the printer port, like any app. State and network failures apply to it.</li>
-      <li><b>Print file</b>: prints a file of raw ESC/POS data, such as a <code>.bin</code> downloaded from a ticket. You can also drop files on the page or on a printer card.</li>
+      <li><b>Print file</b>: prints a file of raw ESC/POS data, such as a <code>.bin</code> downloaded from a ticket. It can also be the file that stores a logo in the printer. You can also drop files on the page or on a printer card.</li>
       <li><b>Clear jobs</b>: deletes all saved jobs of this printer.</li>
     </ul>
     <h3>Tickets</h3>
@@ -167,7 +167,7 @@ const HELP = {
     <h4>Botones</h4>
     <ul>
       <li><b>Imprimir ticket de prueba</b>: envía un ticket de ejemplo al puerto de la impresora, como cualquier programa. El estado y los fallos de red también le afectan.</li>
-      <li><b>Imprimir archivo</b>: imprime un archivo con datos ESC/POS, como el <code>.bin</code> descargado de un ticket. También puedes soltar archivos en la página o en la tarjeta de una impresora.</li>
+      <li><b>Imprimir archivo</b>: imprime un archivo con datos ESC/POS, como el <code>.bin</code> descargado de un ticket. También puede ser el archivo que graba un logo en la impresora. También puedes soltar archivos en la página o en la tarjeta de una impresora.</li>
       <li><b>Borrar trabajos</b>: borra todos los trabajos guardados de esta impresora.</li>
     </ul>
     <h3>Tickets</h3>

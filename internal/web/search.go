@@ -8,7 +8,6 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
-	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/jobstore"
 	"github.com/yoandryrf/escpos-printer-simulator/internal/render"
 )
@@ -33,11 +32,11 @@ func (s *Server) searchJobs(w http.ResponseWriter, r *http.Request) {
 		if r.Context().Err() != nil || len(found) == maxFound {
 			break
 		}
-		raw, err := s.store.Raw(j.ID)
+		ops, err := s.store.Ops(j.ID)
 		if err != nil {
 			continue // deleted meanwhile
 		}
-		if strings.Contains(foldText(render.Text(escpos.Decode(raw), s.width(j.Printer))), q) {
+		if strings.Contains(foldText(render.Text(ops, s.width(j.Printer))), q) {
 			found = append(found, j)
 		}
 	}

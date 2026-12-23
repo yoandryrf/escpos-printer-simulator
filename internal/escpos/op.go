@@ -17,6 +17,7 @@ const (
 	KindCut         Kind = "cut"
 	KindImage       Kind = "image"
 	KindDefineImage Kind = "define_image"
+	KindMissingLogo Kind = "missing_logo" // Text names the logo
 	KindBarcode     Kind = "barcode"
 	KindQR          Kind = "qr"
 	KindDrawerKick  Kind = "drawer_kick"

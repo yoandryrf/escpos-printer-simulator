@@ -56,7 +56,7 @@ func (d *Decoder) dle(b []byte) (int, *Op) {
 	}
 }
 
-// fs decodes FS (kanji / NV) commands; none are emulated, all are skipped by length.
+// fs decodes FS commands: FS q and FS p store and print logos; kanji commands are skipped by length.
 func (d *Decoder) fs(b []byte) (int, *Op) {
 	if len(b) < 2 {
 		return 0, nil
@@ -70,7 +70,13 @@ func (d *Decoder) fs(b []byte) (int, *Op) {
 			return 0, nil
 		}
 		return 3, warn(name, "kanji setting ignored")
-	case 'S', 'p':
+	case 'p':
+		if len(b) < 4 {
+			return 0, nil
+		}
+		m := int(b[3]) % 48
+		return 4, d.printLogo(fmt.Sprintf("FS p %d", b[2]), fmt.Sprintf("#%d", b[2]), fmt.Sprintf("logo %d", b[2]), 1+m&1, 1+m>>1&1)
+	case 'S':
 		if len(b) < 4 {
 			return 0, nil
 		}
@@ -92,7 +98,7 @@ func (d *Decoder) fs(b []byte) (int, *Op) {
 		if len(b) < i {
 			return 0, nil
 		}
-		return i, warn(name, "NV images not supported")
+		return i, d.fsLogos(b[:i], int(b[2]))
 	case '(':
 		if len(b) < 5 {
 			return 0, nil
