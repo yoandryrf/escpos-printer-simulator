@@ -54,7 +54,11 @@
     </aside>
     <main id="wall" data-i18n-aria="jobs">
       <button type="button" id="new-pill" class="new-pill" hidden></button>
-      <p class="empty" id="empty" data-i18n="noJobs"></p>
+      <div class="empty" id="empty">
+        <p data-i18n="noJobs"></p>
+        <button type="button" id="empty-test" class="btn" data-i18n="printTest"></button>
+        <p class="err" id="empty-err" role="status"></p>
+      </div>
       <div id="joblist"></div>
     </main>
     <aside id="detail" class="detail" data-i18n-aria="jobDetail" hidden></aside>

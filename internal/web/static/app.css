@@ -189,7 +189,7 @@ body.sidebar-open .sidebar { display: flex; }
 .switch:checked::after { transform: translateX(14px); }
 .hint { font-size: 12px; color: var(--muted); }
 .hint pre { white-space: pre-wrap; overflow-wrap: anywhere; background: var(--card-2); padding: 8px; border-radius: 8px; margin: 6px 0; }
-.printer-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
+.printer-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-top: 1px solid var(--border); padding-top: 10px; }
 .err { color: var(--bad); font-size: 12px; overflow-wrap: anywhere; }
 
 /* Ticket wall */

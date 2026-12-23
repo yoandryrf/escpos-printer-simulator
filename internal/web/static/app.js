@@ -179,7 +179,7 @@ function renderPrinter(p) {
     ${section('connections', 'connectionsLegend', `
       <label class="field">${t('whenBusy')} <select data-busy>${['queue', 'refuse'].map((b) => `<option value="${b}" ${p.busy_policy === b ? 'selected' : ''}>${t('busy_' + b)}</option>`).join('')}</select></label>
       <label class="field">${t('idleTimeout')} <input type="text" data-idle value="${p.idle_timeout_ms / 1000}s"></label>`)}
-    <div class="printer-foot"><button type="button" class="btn" data-clear>${t('clearJobs')}</button><span class="err" role="status"></span></div>`;
+    <div class="printer-foot"><button type="button" class="btn" data-test>${t('printTest')}</button><button type="button" class="btn" data-clear>${t('clearJobs')}</button><span class="err" role="status"></span></div>`;
   restoreFocus(card, focus);
   bindPrinter(card, p);
 }
@@ -192,7 +192,7 @@ function renderPrinter(p) {
 function rememberFocus(card) {
   const el = document.activeElement;
   if (!el || !card.contains(el)) return null;
-  for (const attr of ['data-state', 'data-param', 'data-failure', 'data-busy', 'data-idle', 'data-clear', 'data-copy']) {
+  for (const attr of ['data-state', 'data-param', 'data-failure', 'data-busy', 'data-idle', 'data-test', 'data-clear', 'data-copy']) {
     if (el.hasAttribute(attr)) {
       const v = el.getAttribute(attr);
       return { selector: v ? `[${attr}="${v}"]` : `[${attr}]`, value: el.value, typing: el.tagName === 'INPUT' && el.type !== 'checkbox' };
@@ -212,6 +212,16 @@ function restoreFocus(card, focus) {
   if (!el) return;
   if (focus.typing) el.value = focus.value;
   el.focus();
+}
+
+/**
+ * Prints the sample ticket on a printer and shows any error in err.
+ * @param {string} name printer name
+ * @param {HTMLElement} err element for the error message
+ */
+function printTest(name, err) {
+  err.textContent = '';
+  api('POST', '/api/printers/' + encodeURIComponent(name) + '/test-ticket').catch((e) => { err.textContent = e.message; });
 }
 
 /** Wires the controls of a printer card to PATCH/DELETE calls. */
@@ -236,6 +246,7 @@ function bindPrinter(card, p) {
   card.querySelectorAll('[data-param]').forEach((el) => el.addEventListener('change', sendFailure));
   $('[data-busy]', card).addEventListener('change', (e) => patch({ busy_policy: e.target.value }));
   $('[data-idle]', card).addEventListener('change', (e) => patch({ idle_timeout: e.target.value }));
+  $('[data-test]', card).addEventListener('click', () => printTest(p.name, err));
   $('[data-clear]', card).addEventListener('click', () => api('DELETE', base + '/jobs').catch(fail));
   const copy = $('[data-copy]', card);
   if (copy) copy.addEventListener('click', () => navigator.clipboard.writeText(p.firewall_hint));
@@ -574,6 +585,10 @@ function initChrome() {
   NARROW.addEventListener('change', () => setSidebar(!NARROW.matches && load('printersim.sidebar') !== 'closed'));
   initLangMenu();
   const help = $('#help');
+  $('#empty-test').addEventListener('click', () => {
+    const name = state.filter || state.printers.keys().next().value;
+    if (name) printTest(name, $('#empty-err'));
+  });
   $('#help-open').addEventListener('click', () => help.showModal());
   $('#help-close').addEventListener('click', () => help.close());
   help.addEventListener('click', (e) => { if (e.target === help) help.close(); });

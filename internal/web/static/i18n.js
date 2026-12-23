@@ -9,7 +9,7 @@ const I18N = {
     client: 'Client', bytes: 'Size', duration: 'Duration', endReason: 'Ended by', offline: 'Offline',
     connecting: 'connecting…', live: 'live', reconnecting: 'reconnecting…', error: 'error',
     show: 'Show', allPrinters: 'all printers', printers: 'Printers', jobs: 'Jobs',
-    noJobs: 'No jobs yet. Send ESC/POS data to a printer port.',
+    noJobs: 'No jobs yet. Send ESC/POS data to a printer port, or try it now:', printTest: 'Print test ticket',
     listening: 'listening', notListening: 'not listening', queue: 'queue',
     stateLegend: 'State', failureLegend: 'Network failure', connectionsLegend: 'Connections',
     online: 'Online', cover_open: 'Cover open', paper_near_end: 'Paper near end', paper_out: 'Paper out', drawer_open: 'Drawer open',
@@ -33,7 +33,7 @@ const I18N = {
     client: 'Cliente', bytes: 'Tamaño', duration: 'Duración', endReason: 'Terminó por', offline: 'Fuera de línea',
     connecting: 'conectando…', live: 'en vivo', reconnecting: 'reconectando…', error: 'error',
     show: 'Mostrar', allPrinters: 'todas las impresoras', printers: 'Impresoras', jobs: 'Trabajos',
-    noJobs: 'Todavía no hay trabajos. Envía datos ESC/POS al puerto de una impresora.',
+    noJobs: 'Todavía no hay trabajos. Envía datos ESC/POS al puerto de una impresora, o pruébalo ahora:', printTest: 'Imprimir ticket de prueba',
     listening: 'escuchando', notListening: 'sin escuchar', queue: 'cola',
     stateLegend: 'Estado', failureLegend: 'Fallo de red', connectionsLegend: 'Conexiones',
     online: 'En línea', cover_open: 'Tapa abierta', paper_near_end: 'Papel por acabarse', paper_out: 'Sin papel', drawer_open: 'Cajón abierto',
@@ -90,6 +90,10 @@ const HELP = {
     <ul>
       <li><b>When busy</b>: what happens if a new connection arrives while a job is printing. <i>queue</i> makes it wait; <i>refuse</i> rejects it.</li>
       <li><b>Idle timeout</b>: seconds without data that end a job (for example <code>5s</code>).</li>
+    </ul>
+    <h4>Buttons</h4>
+    <ul>
+      <li><b>Print test ticket</b>: sends a sample ticket to the printer port, like any app. State and network failures apply to it.</li>
       <li><b>Clear jobs</b>: deletes all saved jobs of this printer.</li>
     </ul>
     <h3>Tickets</h3>
@@ -150,6 +154,10 @@ const HELP = {
     <ul>
       <li><b>Si está ocupada</b>: qué pasa si llega una conexión nueva mientras se imprime un trabajo. <i>encolar</i> la hace esperar; <i>rechazar</i> la rechaza.</li>
       <li><b>Tiempo de inactividad</b>: segundos sin datos que terminan un trabajo (por ejemplo <code>5s</code>).</li>
+    </ul>
+    <h4>Botones</h4>
+    <ul>
+      <li><b>Imprimir ticket de prueba</b>: envía un ticket de ejemplo al puerto de la impresora, como cualquier programa. El estado y los fallos de red también le afectan.</li>
       <li><b>Borrar trabajos</b>: borra todos los trabajos guardados de esta impresora.</li>
     </ul>
     <h3>Tickets</h3>
