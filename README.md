@@ -11,6 +11,11 @@ paper-out, cover-open and network failures, and shows every receipt in a web UI 
 - Web UI with live job feed, receipt images, decoded commands next to the raw hex.
 - REST control API so automated tests can wait for jobs, read their text and toggle printer state.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/wall-dark.png">
+  <img src="docs/images/wall-light.png" alt="PrinterSim web UI: printer controls on the left and a wall of printed receipts">
+</picture>
+
 ## Install
 
 ```sh
@@ -113,6 +118,8 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
 - **Theme**: Auto (follows the system), light or dark; the choice is remembered. The page works from
   phone to wide screens: on narrow screens the panels open over the wall.
 
+![Detail panel with the Commands tab: offset, hex and decoded command for each step of the receipt](docs/images/detail-commands.png)
+
 A job is cut at 2 MB or 50,000 commands (real receipts are a few KB to a few hundred KB): the data
 received so far is stored as `aborted` with end reason `too_large`. Like a real printer, the connection
 stays open: the rest is read and dropped until the sender closes.
@@ -141,6 +148,8 @@ open, or paper is out, or there is an error.
 While offline, like a real printer: `DLE EOT` is still answered, `GS I`/`GS r` are not, and data
 is accepted but not printed. The job is stored as `held` and becomes `printed` when the printer
 is back online.
+
+![The kitchen printer is out of paper, so its latest ticket is marked as held](docs/images/paper-out.png)
 
 ## Failure modes
 
