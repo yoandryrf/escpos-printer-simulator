@@ -108,7 +108,8 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
 - **Printers panel** (left, ☰ shows or hides it): one card per printer with a status dot (green, amber
   for a warning or an active network failure, red when it cannot print), address, paper width, queue
   length, and folding sections for state switches, network failure mode, busy policy, idle timeout,
-  "Print test ticket" (also on the empty wall) and "Clear jobs".
+  "Print test ticket" (also on the empty wall), "Print file" (a raw `.bin`; you can also drop files
+  on the page) and "Clear jobs".
 - **Ticket wall** (live over Server-Sent Events, newest first, filter by printer): each receipt drawn
   at real dot width (576 or 384 px), with logos, barcodes, QR codes, bold/underline/reverse/size/alignment,
   cut lines and badges for drawer kick and beep. Long tickets are cut with "See full".
@@ -187,7 +188,7 @@ For the same reason `delay` cannot delay the handshake itself, only the reading.
 
 ## Control API
 
-All on the UI port. Errors are `{"error": "..."}` with 400, 403, 404, 408 or 502.
+All on the UI port. Errors are `{"error": "..."}` with 400, 403, 404, 408, 413 or 502.
 
 | Method and path | Description |
 |---|---|
@@ -196,6 +197,7 @@ All on the UI port. Errors are `{"error": "..."}` with 400, 403, 404, 408 or 502
 | `GET /api/printers/{name}/jobs?limit=N` | Job metadata, newest first (default 100) |
 | `DELETE /api/printers/{name}/jobs` | Delete all jobs of a printer (204) |
 | `POST /api/printers/{name}/test-ticket` | Send a sample ticket to the printer port (202); 502 if it does not accept the connection |
+| `POST /api/printers/{name}/print` | Print the raw ESC/POS body, at most 2 MB (202); 502 if the printer does not accept the connection |
 | `GET /api/printers/{name}/jobs/wait?count=N&timeout=S` | Block until the printer has N jobs (default 1, timeout 10 s, max 300 s). 200 with the jobs; 408 `{"error","jobs"}` on timeout |
 | `GET /api/jobs/{id}` | Metadata + `raw_base64` + decoded `ops` + plain `text` + `render_warnings` |
 | `GET /api/jobs/{id}/raw` | Raw `.bin` download |

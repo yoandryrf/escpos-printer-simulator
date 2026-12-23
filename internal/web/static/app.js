@@ -179,7 +179,7 @@ function renderPrinter(p) {
     ${section('connections', 'connectionsLegend', `
       <label class="field">${t('whenBusy')} <select data-busy>${['queue', 'refuse'].map((b) => `<option value="${b}" ${p.busy_policy === b ? 'selected' : ''}>${t('busy_' + b)}</option>`).join('')}</select></label>
       <label class="field">${t('idleTimeout')} <input type="text" data-idle value="${p.idle_timeout_ms / 1000}s"></label>`)}
-    <div class="printer-foot"><button type="button" class="btn" data-test>${t('printTest')}</button><button type="button" class="btn" data-clear>${t('clearJobs')}</button><span class="err" role="status"></span></div>`;
+    <div class="printer-foot"><button type="button" class="btn" data-test>${t('printTest')}</button><button type="button" class="btn" data-file>${t('printFile')}</button><button type="button" class="btn" data-clear>${t('clearJobs')}</button><span class="err" role="status"></span></div>`;
   restoreFocus(card, focus);
   bindPrinter(card, p);
 }
@@ -192,7 +192,7 @@ function renderPrinter(p) {
 function rememberFocus(card) {
   const el = document.activeElement;
   if (!el || !card.contains(el)) return null;
-  for (const attr of ['data-state', 'data-param', 'data-failure', 'data-busy', 'data-idle', 'data-test', 'data-clear', 'data-copy']) {
+  for (const attr of ['data-state', 'data-param', 'data-failure', 'data-busy', 'data-idle', 'data-test', 'data-file', 'data-clear', 'data-copy']) {
     if (el.hasAttribute(attr)) {
       const v = el.getAttribute(attr);
       return { selector: v ? `[${attr}="${v}"]` : `[${attr}]`, value: el.value, typing: el.tagName === 'INPUT' && el.type !== 'checkbox' };
@@ -224,6 +224,61 @@ function printTest(name, err) {
   api('POST', '/api/printers/' + encodeURIComponent(name) + '/test-ticket').catch((e) => { err.textContent = e.message; });
 }
 
+/** Returns the printer that page-wide actions use: the filtered one, else the first. */
+const mainPrinter = () => state.filter || state.printers.keys().next().value;
+
+/**
+ * Prints a file of raw ESC/POS data (such as a downloaded .bin) on a printer; errors show in its card.
+ * @param {string} name printer name
+ * @param {File} file file picked or dropped by the user
+ */
+async function printFile(name, file) {
+  const show = (msg) => { const err = $('.err', document.getElementById('printer-' + name)); if (err) err.textContent = msg; };
+  show('');
+  try {
+    const res = await fetch('/api/printers/' + encodeURIComponent(name) + '/print', { method: 'POST', body: file });
+    if (!res.ok) throw new Error((await res.json()).error);
+  } catch (e) {
+    show(`${file.name}: ${e.message}`);
+    setSidebar(true);
+  }
+}
+
+/**
+ * Opens the file dialog and prints the chosen file. The input lives outside the cards, which are redrawn at any time.
+ * @param {string} name printer name
+ */
+function pickFile(name) {
+  const input = $('#file');
+  input.value = '';
+  input.onchange = () => { if (input.files[0]) printFile(name, input.files[0]); };
+  input.click();
+}
+
+/** Prints files dropped on the page: on the printer card under the pointer, else on the main printer. */
+function initDrop() {
+  const drop = $('#drop');
+  const target = (e) => {
+    const card = e.target.closest && e.target.closest('.printer');
+    return card ? card.id.slice('printer-'.length) : mainPrinter();
+  };
+  const hasFiles = (e) => e.dataTransfer && [...e.dataTransfer.types].includes('Files');
+  document.addEventListener('dragover', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    $('span', drop).textContent = t('dropToPrint').replace('{p}', target(e));
+    drop.hidden = false;
+  });
+  document.addEventListener('dragleave', (e) => { if (!e.relatedTarget) drop.hidden = true; });
+  document.addEventListener('drop', (e) => {
+    if (!hasFiles(e)) return;
+    e.preventDefault();
+    drop.hidden = true;
+    const name = target(e);
+    for (const file of e.dataTransfer.files) printFile(name, file);
+  });
+}
+
 /** Wires the controls of a printer card to PATCH/DELETE calls. */
 function bindPrinter(card, p) {
   const err = $('.err', card);
@@ -247,6 +302,7 @@ function bindPrinter(card, p) {
   $('[data-busy]', card).addEventListener('change', (e) => patch({ busy_policy: e.target.value }));
   $('[data-idle]', card).addEventListener('change', (e) => patch({ idle_timeout: e.target.value }));
   $('[data-test]', card).addEventListener('click', () => printTest(p.name, err));
+  $('[data-file]', card).addEventListener('click', () => pickFile(p.name));
   $('[data-clear]', card).addEventListener('click', () => api('DELETE', base + '/jobs').catch(fail));
   const copy = $('[data-copy]', card);
   if (copy) copy.addEventListener('click', () => navigator.clipboard.writeText(p.firewall_hint));
@@ -586,7 +642,7 @@ function initChrome() {
   initLangMenu();
   const help = $('#help');
   $('#empty-test').addEventListener('click', () => {
-    const name = state.filter || state.printers.keys().next().value;
+    const name = mainPrinter();
     if (name) printTest(name, $('#empty-err'));
   });
   $('#help-open').addEventListener('click', () => help.showModal());
@@ -764,6 +820,7 @@ async function init() {
     });
   });
   initNewJobAlerts();
+  initDrop();
   connect();
   const printers = await api('GET', '/api/printers');
   printers.forEach(renderPrinter);

@@ -10,6 +10,7 @@ const I18N = {
     connecting: 'connecting…', live: 'live', reconnecting: 'reconnecting…', error: 'error',
     show: 'Show', allPrinters: 'all printers', printers: 'Printers', jobs: 'Jobs',
     noJobs: 'No jobs yet. Send ESC/POS data to a printer port, or try it now:', printTest: 'Print test ticket',
+    printFile: 'Print file', dropToPrint: 'Drop to print on {p}',
     listening: 'listening', notListening: 'not listening', queue: 'queue',
     stateLegend: 'State', failureLegend: 'Network failure', connectionsLegend: 'Connections',
     online: 'Online', cover_open: 'Cover open', paper_near_end: 'Paper near end', paper_out: 'Paper out', drawer_open: 'Drawer open',
@@ -34,6 +35,7 @@ const I18N = {
     connecting: 'conectando…', live: 'en vivo', reconnecting: 'reconectando…', error: 'error',
     show: 'Mostrar', allPrinters: 'todas las impresoras', printers: 'Impresoras', jobs: 'Trabajos',
     noJobs: 'Todavía no hay trabajos. Envía datos ESC/POS al puerto de una impresora, o pruébalo ahora:', printTest: 'Imprimir ticket de prueba',
+    printFile: 'Imprimir archivo', dropToPrint: 'Suelta para imprimir en {p}',
     listening: 'escuchando', notListening: 'sin escuchar', queue: 'cola',
     stateLegend: 'Estado', failureLegend: 'Fallo de red', connectionsLegend: 'Conexiones',
     online: 'En línea', cover_open: 'Tapa abierta', paper_near_end: 'Papel por acabarse', paper_out: 'Sin papel', drawer_open: 'Cajón abierto',
@@ -94,6 +96,7 @@ const HELP = {
     <h4>Buttons</h4>
     <ul>
       <li><b>Print test ticket</b>: sends a sample ticket to the printer port, like any app. State and network failures apply to it.</li>
+      <li><b>Print file</b>: prints a file of raw ESC/POS data, such as a <code>.bin</code> downloaded from a ticket. You can also drop files on the page or on a printer card.</li>
       <li><b>Clear jobs</b>: deletes all saved jobs of this printer.</li>
     </ul>
     <h3>Tickets</h3>
@@ -158,6 +161,7 @@ const HELP = {
     <h4>Botones</h4>
     <ul>
       <li><b>Imprimir ticket de prueba</b>: envía un ticket de ejemplo al puerto de la impresora, como cualquier programa. El estado y los fallos de red también le afectan.</li>
+      <li><b>Imprimir archivo</b>: imprime un archivo con datos ESC/POS, como el <code>.bin</code> descargado de un ticket. También puedes soltar archivos en la página o en la tarjeta de una impresora.</li>
       <li><b>Borrar trabajos</b>: borra todos los trabajos guardados de esta impresora.</li>
     </ul>
     <h3>Tickets</h3>

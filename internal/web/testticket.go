@@ -3,57 +3,17 @@ package web
 import (
 	"bytes"
 	"fmt"
-	"net"
 	"net/http"
 	"strings"
-	"time"
 
 	"github.com/yoandryrf/escpos-printer-simulator/internal/render"
 )
 
-// crossOrigin blocks browser requests sent by other sites. The other write endpoints are safe without
-// it because browsers ask permission before sending PATCH and DELETE, but not before a plain POST.
-var crossOrigin = http.NewCrossOriginProtection()
-
-// printTestTicket handles POST /api/printers/{name}/test-ticket. It prints through the printer's TCP
-// port like any client, so state, queue and failure modes apply; the job may finish after the reply.
+// printTestTicket handles POST /api/printers/{name}/test-ticket.
 func (s *Server) printTestTicket(w http.ResponseWriter, r *http.Request) {
-	if err := crossOrigin.Check(r); err != nil {
-		writeError(w, http.StatusForbidden, err.Error())
-		return
+	if p, ok := s.printer(w, r); ok {
+		writePrinted(w, p.Name(), sendTicket(p.Addr(), testTicket(p.Name(), p.Width())))
 	}
-	p, ok := s.printer(w, r)
-	if !ok {
-		return
-	}
-	if err := sendTicket(p.Addr(), testTicket(p.Name(), p.Width())); err != nil {
-		writeError(w, http.StatusBadGateway, "could not print: "+err.Error())
-		return
-	}
-	writeJSON(w, http.StatusAccepted, map[string]string{"printer": p.Name()})
-}
-
-// sendTicket writes data to a printer listening on addr. A printer bound to every address is reached
-// through loopback, because Windows cannot connect to 0.0.0.0.
-func sendTicket(addr string, data []byte) error {
-	host, port, err := net.SplitHostPort(addr)
-	if err != nil {
-		return err
-	}
-	if ip := net.ParseIP(host); ip != nil && ip.IsUnspecified() {
-		host = "127.0.0.1"
-		if ip.To4() == nil {
-			host = "::1"
-		}
-	}
-	conn, err := net.DialTimeout("tcp", net.JoinHostPort(host, port), 3*time.Second)
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-	conn.SetDeadline(time.Now().Add(3 * time.Second))
-	_, err = conn.Write(data)
-	return err
 }
 
 // testTicket returns a sample ESC/POS receipt for the named printer, laid out for its paper width in mm.

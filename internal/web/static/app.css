@@ -293,6 +293,14 @@ td code { overflow-wrap: anywhere; }
 .warnings summary { cursor: pointer; color: var(--warn); }
 .downloads { display: flex; gap: 8px; margin-top: 14px; }
 
+/* Shown while a file is dragged over the page. */
+.drop {
+  position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; pointer-events: none;
+  background: var(--backdrop); outline: 3px dashed var(--accent); outline-offset: -12px;
+}
+.drop[hidden] { display: none; }
+.drop span { padding: 12px 20px; border-radius: 10px; background: var(--card); box-shadow: 0 10px 30px rgb(0 0 0 / .25); font-weight: 600; }
+
 /* Help dialog */
 dialog {
   width: min(720px, calc(100vw - 32px)); max-height: calc(100vh - 32px); padding: 0;

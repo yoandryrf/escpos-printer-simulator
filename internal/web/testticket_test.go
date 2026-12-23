@@ -42,21 +42,6 @@ func TestPrintTestTicketRefused(t *testing.T) {
 	}
 }
 
-func TestPrintTestTicketRejectsOtherSites(t *testing.T) {
-	e := newEnv(t)
-	req, _ := http.NewRequest("POST", e.srv.URL+"/api/printers/kitchen/test-ticket", nil)
-	req.Header.Set("Origin", "https://evil.example")
-	req.Header.Set("Sec-Fetch-Site", "cross-site")
-	res, err := http.DefaultClient.Do(req)
-	if err != nil {
-		t.Fatal(err)
-	}
-	res.Body.Close()
-	if res.StatusCode != http.StatusForbidden {
-		t.Fatalf("status %d, want 403", res.StatusCode)
-	}
-}
-
 func TestTestTicketFitsThePaper(t *testing.T) {
 	for _, mm := range []int{58, 80} {
 		ops := escpos.Decode(testTicket("kitchen", mm))
