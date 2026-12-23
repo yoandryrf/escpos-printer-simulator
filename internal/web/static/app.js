@@ -2,7 +2,7 @@
 
 const state = {
   printers: new Map(), jobs: new Map(), filter: '', conn: 'connecting', fresh: new Set(), newAbove: 0, unseen: 0,
-  sections: new Map(), open: null, tab: 'receipt', detail: null,
+  sections: new Map(), open: null, tab: 'receipt', width: 0, detail: null,
   query: '', found: null,
 };
 const MAX_JOBS = 200;
@@ -28,6 +28,12 @@ async function api(method, path, body) {
 
 /** Returns the paper width (mm) of a printer, 80 if unknown. */
 const widthOf = (name) => (state.printers.get(name) || {}).width || 80;
+
+/** Returns the paper width (mm) the detail panel draws job j at: the one picked there, else its printer's. */
+const previewWidth = (j) => state.width || widthOf(j.printer);
+
+/** Returns the URL of the receipt image of job j on paper of the given width (mm). */
+const pngUrl = (j, width) => `/api/jobs/${encodeURIComponent(j.id)}/png?width=${width}`;
 
 /**
  * Reads a value from localStorage, ignoring browsers that block storage.
@@ -328,9 +334,9 @@ function jobBadges(j) {
  * @returns {string} HTML of the paper
  */
 function paperView(j, capped) {
-  const id = encodeURIComponent(j.id);
-  return `<div class="paper w${widthOf(j.printer)}"><div class="ticket">
-    <img loading="lazy" alt="${esc(t('receipt'))} ${esc(j.id)}" src="/api/jobs/${id}/png">
+  const width = capped ? widthOf(j.printer) : previewWidth(j);
+  return `<div class="paper w${width}"><div class="ticket">
+    <img loading="lazy" alt="${esc(t('receipt'))} ${esc(j.id)}" src="${pngUrl(j, width)}">
     ${capped ? `<span class="more">${t('seeFull')} ↓</span>` : ''}</div></div>`;
 }
 
@@ -510,6 +516,7 @@ function openDetail(id) {
   if (prev) prev.setAttribute('aria-current', 'false');
   state.open = id;
   state.tab = 'receipt';
+  state.width = 0;
   clearFresh(id);
   state.detail = null;
   const card = document.getElementById('job-' + id);
@@ -542,7 +549,7 @@ function closeDetail() {
   }
 }
 
-/** Draws the detail panel for state.open: header, data, badges, tabs, warnings and downloads. */
+/** Draws the detail panel for state.open: header, data, badges, tabs, paper width, warnings and downloads. */
 function renderDetail() {
   const j = state.jobs.get(state.open);
   const panel = $('#detail');
@@ -568,11 +575,15 @@ function renderDetail() {
     <div class="badges">${jobBadges(j)}</div>
     ${done ? `
       <div class="tabs" role="tablist">${tab('receipt')}${tab('commands')}${tab('text')}</div>
+      <div class="preview-width">
+        <span id="preview-width">${t('previewWidth')}</span>
+        <div class="seg" role="group" aria-labelledby="preview-width">${[58, 80].map((w) => `<button type="button" data-width="${w}" aria-pressed="${w === previewWidth(j)}">${w} mm</button>`).join('')}</div>
+      </div>
       <div class="tab-panel" role="tabpanel"></div>
       <div data-warnings>${warningsView(j.warnings || [])}</div>
       <div class="downloads">
         <a class="btn" href="/api/jobs/${id}/raw" download="${esc(j.id)}.bin">↓ .bin</a>
-        <a class="btn" href="/api/jobs/${id}/png" download="${esc(j.id)}.png">↓ .png</a>
+        <a class="btn" data-png href="${pngUrl(j, previewWidth(j))}" download="${esc(j.id)}.png">↓ .png</a>
       </div>
       <div class="reprint">
         <button type="button" class="btn" data-reprint>${t('reprint')}</button>
@@ -588,10 +599,20 @@ function renderDetail() {
     });
   }
   panel.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; showTab(j); }));
+  panel.querySelectorAll('[data-width]').forEach((btn) => btn.addEventListener('click', () => { state.width = Number(btn.dataset.width); showWidth(j); }));
   if (done) {
     showTab(j);
     showRenderWarnings(j);
   }
+}
+
+/** Redraws what depends on the paper width in the detail panel of job j: tab content, warnings and .png link. */
+function showWidth(j) {
+  const panel = $('#detail');
+  panel.querySelectorAll('[data-width]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.width) === previewWidth(j))));
+  $('[data-png]', panel).href = pngUrl(j, previewWidth(j));
+  showTab(j);
+  showRenderWarnings(j);
 }
 
 /** Returns the collapsible list of warnings, or nothing if there are none. It lists at most 100. */
@@ -602,14 +623,15 @@ function warningsView(warnings) {
 }
 
 /**
- * Loads the decoded job once while its detail panel is open.
+ * Loads the decoded job once per paper width while its detail panel is open.
  * @param {object} j job shown in the panel
  * @returns {Promise<object>} the job with its ops, text and render warnings
  */
 function loadDetail(j) {
-  if (!state.detail || state.detail.id !== j.id) {
-    const data = api('GET', '/api/jobs/' + encodeURIComponent(j.id));
-    const detail = { id: j.id, data };
+  const width = previewWidth(j);
+  if (!state.detail || state.detail.id !== j.id || state.detail.width !== width) {
+    const data = api('GET', `/api/jobs/${encodeURIComponent(j.id)}?width=${width}`);
+    const detail = { id: j.id, width, data };
     state.detail = detail;
     data.catch(() => { if (state.detail === detail) state.detail = null; }); // the next try asks again
   }
@@ -618,10 +640,11 @@ function loadDetail(j) {
 
 /** Adds to the detail panel of job j what did not fit on the paper, which is only known by drawing the ticket. */
 async function showRenderWarnings(j) {
+  const width = previewWidth(j);
   try {
-    const found = (await loadDetail(j)).render_warnings;
+    const found = (await loadDetail(j)).render_warnings || [];
     const box = $('#detail [data-warnings]');
-    if (found && box && state.open === j.id) box.innerHTML = warningsView([...(j.warnings || []), ...found]);
+    if (box && state.open === j.id && previewWidth(j) === width) box.innerHTML = warningsView([...(j.warnings || []), ...found]);
   } catch { /* the Commands and Text tabs show the error */ }
 }
 
@@ -639,7 +662,8 @@ async function showTab(j) {
     return;
   }
   const tabNow = state.tab;
-  const stale = () => state.open !== j.id || state.tab !== tabNow;
+  const width = previewWidth(j);
+  const stale = () => state.open !== j.id || state.tab !== tabNow || previewWidth(j) !== width;
   try {
     const d = await loadDetail(j);
     if (stale()) return;

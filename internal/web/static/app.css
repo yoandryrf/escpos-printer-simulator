@@ -246,6 +246,8 @@ body.sidebar-open .sidebar { display: flex; }
 .paper { position: relative; align-self: center; width: 100%; filter: drop-shadow(0 2px 5px rgb(0 0 0 / .18)); }
 .paper.w80 { max-width: 600px; }
 .paper.w58 { max-width: 408px; }
+/* The panel can be narrower than 80 mm paper: shrink 58 mm paper by the same factor, so both compare at one scale. */
+.detail .paper.w58 { width: 68%; }
 .paper::after {
   content: ""; display: block; height: 7px;
   background: linear-gradient(-45deg, transparent 5px, #fff 0) 0 0 / 10px 7px repeat-x, linear-gradient(45deg, transparent 5px, #fff 0) 0 0 / 10px 7px repeat-x;
@@ -283,6 +285,7 @@ body.sidebar-open .sidebar { display: flex; }
 .tabs { display: flex; gap: 2px; padding: 3px; margin-bottom: 12px; background: var(--card-2); border-radius: 9px; }
 .tabs button { flex: 1; border: 0; background: transparent; padding: 5px 8px; border-radius: 7px; cursor: pointer; color: var(--muted); font-size: 13px; }
 .tabs button[aria-selected="true"] { background: var(--card); color: var(--text); box-shadow: var(--shadow); }
+.preview-width { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: 13px; color: var(--muted); }
 .tab-panel { min-width: 0; overflow-x: auto; }
 .cmds { display: grid; gap: 12px; }
 table { border-collapse: collapse; font-size: 12px; width: 100%; }

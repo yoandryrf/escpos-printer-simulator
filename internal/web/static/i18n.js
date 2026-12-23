@@ -25,7 +25,7 @@ const I18N = {
     st_printed: 'printed', st_held: 'held', st_aborted: 'aborted', st_receiving: 'receiving',
     end_eof: 'eof', end_idle_timeout: 'idle timeout', end_reset: 'reset', end_drop: 'drop', end_closed: 'closed', end_too_large: 'too large',
     drawerKick: 'Drawer kick', beep: 'Beep', warnings: 'warnings', warningsTitle: 'Warnings',
-    receipt: 'Receipt', commands: 'Commands', text: 'Text', receiving: 'Receiving…',
+    previewWidth: 'Preview on', receipt: 'Receipt', commands: 'Commands', text: 'Text', receiving: 'Receiving…',
     offset: 'Offset', hex: 'Hex', command: 'Command',
   },
   es: {
@@ -52,7 +52,7 @@ const I18N = {
     st_printed: 'impreso', st_held: 'retenido', st_aborted: 'abortado', st_receiving: 'recibiendo',
     end_eof: 'cerrado por el cliente', end_idle_timeout: 'inactividad', end_reset: 'reset', end_drop: 'cortado', end_closed: 'cerrado', end_too_large: 'demasiado grande',
     drawerKick: 'Abrir cajón', beep: 'Pitido', warnings: 'avisos', warningsTitle: 'Avisos',
-    receipt: 'Ticket', commands: 'Comandos', text: 'Texto', receiving: 'Recibiendo…',
+    previewWidth: 'Ver en papel de', receipt: 'Ticket', commands: 'Comandos', text: 'Texto', receiving: 'Recibiendo…',
     offset: 'Offset', hex: 'Hex', command: 'Comando',
   },
 };
@@ -112,8 +112,9 @@ const HELP = {
       <li><b>Receipt</b>: the ticket drawn at real paper width.</li>
       <li><b>Commands</b>: every ESC/POS command decoded, with offset and hex, next to the raw bytes.</li>
       <li><b>Text</b>: plain text of the ticket.</li>
+      <li><b>Preview on</b>: shows the same ticket on 58 or 80 mm paper: receipt, text, warnings and <b>.png</b>. It does not print again or change the printer.</li>
       <li><b>.bin / .png</b>: download the raw bytes or the image.</li>
-      <li><b>Print again on</b>: sends the same ticket to the printer you pick, for example to compare 80 and 58 mm paper.</li>
+      <li><b>Print again on</b>: sends the same ticket to the printer you pick.</li>
       <li><b>Warnings</b>: commands that are unknown or not emulated, and images or codes that do not fit on the paper. The rest of the ticket still prints.</li>
     </ul>
     <h3>Top bar</h3>
@@ -179,8 +180,9 @@ const HELP = {
       <li><b>Ticket</b>: el ticket dibujado al ancho real del papel.</li>
       <li><b>Comandos</b>: cada comando ESC/POS decodificado, con offset y hex, junto a los bytes originales.</li>
       <li><b>Texto</b>: el texto plano del ticket.</li>
+      <li><b>Ver en papel de</b>: muestra el mismo ticket en papel de 58 u 80 mm: ticket, texto, avisos y <b>.png</b>. No imprime otra vez ni cambia la impresora.</li>
       <li><b>.bin / .png</b>: descarga los bytes originales o la imagen.</li>
-      <li><b>Imprimir otra vez en</b>: envía el mismo ticket a la impresora que elijas, por ejemplo para comparar papel de 80 y 58 mm.</li>
+      <li><b>Imprimir otra vez en</b>: envía el mismo ticket a la impresora que elijas.</li>
       <li><b>Avisos</b>: comandos desconocidos o no emulados, e imágenes o códigos que no caben en el papel. El resto del ticket se imprime igual.</li>
     </ul>
     <h3>Barra superior</h3>

@@ -116,6 +116,22 @@ func (s *Server) width(printerName string) int {
 	return 80
 }
 
+// previewWidth returns the paper width to draw a job at: ?width=58|80, or its printer's width without it.
+// It writes 400 for any other value.
+func (s *Server) previewWidth(w http.ResponseWriter, r *http.Request, j jobstore.Job) (int, bool) {
+	switch v := r.URL.Query().Get("width"); v {
+	case "":
+		return s.width(j.Printer), true
+	case "58":
+		return 58, true
+	case "80":
+		return 80, true
+	default:
+		writeError(w, http.StatusBadRequest, fmt.Sprintf("width %q: want 58 or 80", v))
+		return 0, false
+	}
+}
+
 // listPrinters handles GET /api/printers.
 func (s *Server) listPrinters(w http.ResponseWriter, r *http.Request) {
 	out := make([]printer.Info, 0, len(s.order))
@@ -162,9 +178,13 @@ func (s *Server) job(w http.ResponseWriter, r *http.Request) (jobstore.Job, []by
 	return j, raw, true
 }
 
-// getJob handles GET /api/jobs/{id}.
+// getJob handles GET /api/jobs/{id}?width=58|80 (default: the printer's width).
 func (s *Server) getJob(w http.ResponseWriter, r *http.Request) {
 	j, raw, ok := s.job(w, r)
+	if !ok {
+		return
+	}
+	width, ok := s.previewWidth(w, r, j)
 	if !ok {
 		return
 	}
@@ -173,7 +193,6 @@ func (s *Server) getJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	width := s.width(j.Printer)
 	_, warnings := render.Image(ops, width)
 	writeJSON(w, http.StatusOK, jobDetail{Job: j, RawBase64: base64.StdEncoding.EncodeToString(raw), Ops: ops,
 		Text: render.Text(ops, width), RenderWarnings: warnings})
@@ -190,9 +209,13 @@ func (s *Server) rawJob(w http.ResponseWriter, r *http.Request) {
 	w.Write(raw)
 }
 
-// pngJob handles GET /api/jobs/{id}/png.
+// pngJob handles GET /api/jobs/{id}/png?width=58|80 (default: the printer's width).
 func (s *Server) pngJob(w http.ResponseWriter, r *http.Request) {
 	j, _, ok := s.job(w, r)
+	if !ok {
+		return
+	}
+	width, ok := s.previewWidth(w, r, j)
 	if !ok {
 		return
 	}
@@ -201,7 +224,7 @@ func (s *Server) pngJob(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
 	}
-	png, _, err := render.PNG(ops, s.width(j.Printer))
+	png, _, err := render.PNG(ops, width)
 	if err != nil {
 		writeError(w, http.StatusInternalServerError, err.Error())
 		return
