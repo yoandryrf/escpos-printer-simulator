@@ -1,0 +1,44 @@
+name: A ticket looks wrong
+description: A ticket prints differently from a real printer, or shows warnings
+title: "Ticket: "
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Issues are public. Tickets can contain names, phone numbers, addresses or card digits: attach one with invented data.
+  - type: textarea
+    id: ticket
+    attributes:
+      label: The ticket file
+      description: |
+        Open the ticket in the web UI and download it with **↓ .bin**. GitHub does not accept `.bin` files, so compress it to `.zip` and drag it here.
+        If the ticket uses a logo stored in the printer, add the file that stores it too.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should it look like?
+      description: A photo of the ticket from a real printer helps a lot. If you have one, say which printer model it is.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What does PrinterSim show?
+      description: Drag the **↓ .png** here, and copy the warnings if there are any.
+    validations:
+      required: true
+  - type: dropdown
+    id: width
+    attributes:
+      label: Paper width
+      options: ["80 mm", "58 mm"]
+    validations:
+      required: true
+  - type: input
+    id: sender
+    attributes:
+      label: Program or library that made the ticket
+      placeholder: python-escpos, mike42/escpos-php, a POS program...

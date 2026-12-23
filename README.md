@@ -444,6 +444,11 @@ Fixtures live in `testdata/synthetic` (generated once with
 python-escpos in a local venv), except `layout-columns.bin` and `logos.bin`, written by hand. Each `.bin` has
 `.ops.json`, `.txt` and `.png` goldens next to it.
 
+## Report a problem
+
+If a ticket looks wrong, [open an issue](https://github.com/yoandryrf/escpos-printer-simulator/issues/new/choose) with its
+`.bin` file. Issues are public, so use a ticket without real customer data. "Print file" opens that file in any PrinterSim.
+
 ## Known gaps vs real hardware
 
 - `blackhole` and handshake delays need the OS firewall (see above).
