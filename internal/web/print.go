@@ -46,6 +46,25 @@ func (s *Server) printFile(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// reprintJob handles POST /api/jobs/{id}/print?printer=name: it prints a stored job again, on its own
+// printer unless another one is named.
+func (s *Server) reprintJob(w http.ResponseWriter, r *http.Request) {
+	j, raw, ok := s.job(w, r)
+	if !ok {
+		return
+	}
+	name := r.URL.Query().Get("printer")
+	if name == "" {
+		name = j.Printer
+	}
+	p, ok := s.printers[name]
+	if !ok {
+		writeError(w, http.StatusNotFound, "unknown printer "+name)
+		return
+	}
+	writePrinted(w, name, sendTicket(p.Addr(), raw))
+}
+
 // writePrinted answers 202 when the printer took the connection, or 502 with err.
 func writePrinted(w http.ResponseWriter, printer string, err error) {
 	if err != nil {

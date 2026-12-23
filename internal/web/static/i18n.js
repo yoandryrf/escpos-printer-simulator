@@ -11,6 +11,7 @@ const I18N = {
     show: 'Show', allPrinters: 'all printers', printers: 'Printers', jobs: 'Jobs',
     noJobs: 'No jobs yet. Send ESC/POS data to a printer port, or try it now:', printTest: 'Print test ticket',
     printFile: 'Print file', dropToPrint: 'Drop to print on {p}',
+    reprint: 'Print again on', reprintOn: 'Printer',
     listening: 'listening', notListening: 'not listening', queue: 'queue',
     stateLegend: 'State', failureLegend: 'Network failure', connectionsLegend: 'Connections',
     online: 'Online', cover_open: 'Cover open', paper_near_end: 'Paper near end', paper_out: 'Paper out', drawer_open: 'Drawer open',
@@ -36,6 +37,7 @@ const I18N = {
     show: 'Mostrar', allPrinters: 'todas las impresoras', printers: 'Impresoras', jobs: 'Trabajos',
     noJobs: 'Todavía no hay trabajos. Envía datos ESC/POS al puerto de una impresora, o pruébalo ahora:', printTest: 'Imprimir ticket de prueba',
     printFile: 'Imprimir archivo', dropToPrint: 'Suelta para imprimir en {p}',
+    reprint: 'Imprimir otra vez en', reprintOn: 'Impresora',
     listening: 'escuchando', notListening: 'sin escuchar', queue: 'cola',
     stateLegend: 'Estado', failureLegend: 'Fallo de red', connectionsLegend: 'Conexiones',
     online: 'En línea', cover_open: 'Tapa abierta', paper_near_end: 'Papel por acabarse', paper_out: 'Sin papel', drawer_open: 'Cajón abierto',
@@ -109,6 +111,7 @@ const HELP = {
       <li><b>Commands</b>: every ESC/POS command decoded, with offset and hex, next to the raw bytes.</li>
       <li><b>Text</b>: plain text of the ticket.</li>
       <li><b>.bin / .png</b>: download the raw bytes or the image.</li>
+      <li><b>Print again on</b>: sends the same ticket to the printer you pick, for example to compare 80 and 58 mm paper.</li>
       <li><b>Warnings</b>: commands that are unknown or not emulated. The rest of the ticket still prints.</li>
     </ul>
     <h3>Top bar</h3>
@@ -174,6 +177,7 @@ const HELP = {
       <li><b>Comandos</b>: cada comando ESC/POS decodificado, con offset y hex, junto a los bytes originales.</li>
       <li><b>Texto</b>: el texto plano del ticket.</li>
       <li><b>.bin / .png</b>: descarga los bytes originales o la imagen.</li>
+      <li><b>Imprimir otra vez en</b>: envía el mismo ticket a la impresora que elijas, por ejemplo para comparar papel de 80 y 58 mm.</li>
       <li><b>Avisos</b>: comandos desconocidos o no emulados. El resto del ticket se imprime igual.</li>
     </ul>
     <h3>Barra superior</h3>

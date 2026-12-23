@@ -60,6 +60,7 @@ func New(store *jobstore.Store, bus *events.Bus, printers []*printer.Printer, al
 	s.mux.HandleFunc("DELETE /api/printers/{name}/jobs", s.deleteJobs)
 	s.mux.HandleFunc("POST /api/printers/{name}/test-ticket", sameSite(s.printTestTicket))
 	s.mux.HandleFunc("POST /api/printers/{name}/print", sameSite(s.printFile))
+	s.mux.HandleFunc("POST /api/jobs/{id}/print", sameSite(s.reprintJob))
 	s.mux.HandleFunc("GET /api/printers/{name}/jobs/wait", s.waitJobs)
 	return s
 }

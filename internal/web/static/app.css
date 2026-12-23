@@ -292,6 +292,7 @@ td code { overflow-wrap: anywhere; }
 .warnings { margin-top: 12px; font-size: 13px; }
 .warnings summary { cursor: pointer; color: var(--warn); }
 .downloads { display: flex; gap: 8px; margin-top: 14px; }
+.reprint { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
 
 /* Shown while a file is dragged over the page. */
 .drop {

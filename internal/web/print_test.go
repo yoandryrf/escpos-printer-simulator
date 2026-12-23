@@ -59,7 +59,7 @@ func TestPrintFileErrors(t *testing.T) {
 
 func TestPrintingRejectsOtherSites(t *testing.T) {
 	e := newEnv(t)
-	for _, path := range []string{"/api/printers/kitchen/test-ticket", "/api/printers/kitchen/print"} {
+	for _, path := range []string{"/api/printers/kitchen/test-ticket", "/api/printers/kitchen/print", "/api/jobs/x/print"} {
 		req, _ := http.NewRequest("POST", e.srv.URL+path, strings.NewReader("x"))
 		req.Header.Set("Origin", "https://evil.example")
 		req.Header.Set("Sec-Fetch-Site", "cross-site")
@@ -70,6 +70,25 @@ func TestPrintingRejectsOtherSites(t *testing.T) {
 		res.Body.Close()
 		if res.StatusCode != http.StatusForbidden {
 			t.Errorf("%s: status %d, want 403", path, res.StatusCode)
+		}
+	}
+}
+
+func TestReprintJob(t *testing.T) {
+	e := newEnv(t)
+	j := e.printJob(t, "again\n")
+	for i, path := range []string{"/api/jobs/" + j.ID + "/print", "/api/jobs/" + j.ID + "/print?printer=kitchen"} {
+		if res := e.do(t, "POST", path, ""); res.StatusCode != http.StatusAccepted {
+			t.Fatalf("%s: status %d", path, res.StatusCode)
+		}
+		raw, err := e.store.Raw(e.waitJobs(t, i+2)[0].ID)
+		if err != nil || string(raw) != "again\n" {
+			t.Fatalf("reprinted %q, err %v", raw, err)
+		}
+	}
+	for _, path := range []string{"/api/jobs/nope/print", "/api/jobs/" + j.ID + "/print?printer=nope"} {
+		if res := e.do(t, "POST", path, ""); res.StatusCode != http.StatusNotFound {
+			t.Errorf("%s: status %d, want 404", path, res.StatusCode)
 		}
 	}
 }

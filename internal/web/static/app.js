@@ -535,8 +535,20 @@ function renderDetail() {
       <div class="downloads">
         <a class="btn" href="/api/jobs/${id}/raw" download="${esc(j.id)}.bin">↓ .bin</a>
         <a class="btn" href="/api/jobs/${id}/png" download="${esc(j.id)}.png">↓ .png</a>
+      </div>
+      <div class="reprint">
+        <button type="button" class="btn" data-reprint>${t('reprint')}</button>
+        <select aria-label="${esc(t('reprintOn'))}">${[...state.printers.values()].map((p) => `<option value="${esc(p.name)}" ${p.name === j.printer ? 'selected' : ''}>${esc(p.name)} · ${p.width} mm</option>`).join('')}</select>
+        <span class="err" role="status"></span>
       </div>` : `<div class="receiving-box">${t('receiving')}</div>`}`;
   $('[data-close]', panel).addEventListener('click', closeDetail);
+  if (done) {
+    $('[data-reprint]', panel).addEventListener('click', () => {
+      const err = $('.reprint .err', panel);
+      err.textContent = '';
+      api('POST', `/api/jobs/${id}/print?printer=${encodeURIComponent($('.reprint select', panel).value)}`).catch((e) => { err.textContent = e.message; });
+    });
+  }
   panel.querySelectorAll('[data-tab]').forEach((btn) => btn.addEventListener('click', () => { state.tab = btn.dataset.tab; showTab(j); }));
   if (done) showTab(j);
 }

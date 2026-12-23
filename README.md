@@ -115,7 +115,8 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
   cut lines and badges for drawer kick and beep. Long tickets are cut with "See full".
 - **Detail panel** (click a ticket): status, time, client IP:port, bytes, duration, end reason, warnings,
   the full receipt, the **Commands** tab (every decoded command with its offset and hex, next to a hex
-  dump of the job), the **Text** tab (plain-text render), and downloads of the raw `.bin` and the `.png`.
+  dump of the job), the **Text** tab (plain-text render), downloads of the raw `.bin` and the `.png`,
+  and "Print again on" any printer.
 - **Theme**: Auto (follows the system), light or dark; the choice is remembered. The page works from
   phone to wide screens: on narrow screens the panels open over the wall.
 
@@ -202,6 +203,7 @@ All on the UI port. Errors are `{"error": "..."}` with 400, 403, 404, 408, 413 o
 | `GET /api/jobs/{id}` | Metadata + `raw_base64` + decoded `ops` + plain `text` + `render_warnings` |
 | `GET /api/jobs/{id}/raw` | Raw `.bin` download |
 | `GET /api/jobs/{id}/png` | Receipt PNG |
+| `POST /api/jobs/{id}/print?printer=name` | Print a job again, on its own printer or the named one (202 or 502) |
 | `GET /api/events` | Server-Sent Events: `printer.updated`, `job.started`, `job.finished`, `job.updated`, `job.deleted` |
 
 `PATCH` example (only the fields you send change; unknown fields are rejected):
