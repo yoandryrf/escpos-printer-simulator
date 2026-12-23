@@ -50,7 +50,12 @@ func (d *Decoder) esc(b []byte, final bool) (int, *Op) {
 		if !has(4) {
 			return 0, nil
 		}
-		return 4, warn(name, "print position not supported")
+		n := le16(b[2], b[3])
+		if cmd == '\\' {
+			n = int(int16(n))
+			return 4, &Op{Kind: KindPosition, Name: fmt.Sprintf("%s %d relative position", name, n), Move: &Move{Relative: true, Dots: n}}
+		}
+		return 4, &Op{Kind: KindPosition, Name: fmt.Sprintf("%s %d absolute position", name, n), Move: &Move{Dots: n}}
 	case 'c':
 		if !has(4) {
 			return 0, nil

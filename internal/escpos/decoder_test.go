@@ -112,7 +112,7 @@ func TestIntlSetsHaveTwelveRunes(t *testing.T) {
 }
 
 func TestUnknownCommandsSkippedByLength(t *testing.T) {
-	ops := Decode([]byte("\x1b\x7fA\x1b$\x10\x00B\x1d(Z\x02\x00xyC\x1dP\x01\x02D"))
+	ops := Decode([]byte("\x1b\x7fA\x1bc5\x00B\x1d(Z\x02\x00xyC\x1dP\x01\x02D"))
 	var text strings.Builder
 	warnings := 0
 	for _, op := range ops {

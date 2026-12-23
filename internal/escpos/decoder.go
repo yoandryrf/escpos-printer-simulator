@@ -18,6 +18,7 @@ type Decoder struct {
 	qr         QR
 	downloaded *Image
 	graphics   *Image
+	midLine    bool // something was placed on the current line
 }
 
 // NewDecoder returns a decoder in power-on state.
@@ -64,6 +65,7 @@ func (d *Decoder) run(final bool) []Op {
 			break
 		}
 		if op != nil {
+			d.trackLine(op)
 			ops = append(ops, d.finish(*op, d.buf[i:i+n], i))
 		}
 		i += n
@@ -73,6 +75,20 @@ func (d *Decoder) run(final bool) []Op {
 		d.buf = append(d.buf[:0:0], d.buf[i:]...)
 	}
 	return ops
+}
+
+// trackLine updates midLine after op.
+func (d *Decoder) trackLine(op *Op) {
+	switch op.Kind {
+	case KindText, KindTab:
+		d.midLine = true
+	case KindPosition:
+		d.midLine = d.midLine || op.Move.Dots != 0
+	case KindImage:
+		d.midLine = op.Image.Inline
+	case KindInit, KindLF, KindFeedLines, KindFeedDots, KindCut, KindBarcode, KindQR, KindDrawerKick, KindBeep:
+		d.midLine = false
+	}
 }
 
 // finish sets position fields of op from its raw bytes.

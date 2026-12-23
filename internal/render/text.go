@@ -3,6 +3,7 @@ package render
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 
 	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
@@ -22,6 +23,39 @@ func cellSize(font int) (w, h int) {
 		return 9, 17
 	}
 	return 12, 24
+}
+
+// area is the printable part of the paper, in dots.
+type area struct{ left, width int }
+
+// areaOf returns the print area of st on paper dots wide, always inside the paper and at least one
+// font A character wide.
+func areaOf(st escpos.Style, dots int) area {
+	a := area{left: min(st.MarginLeft, dots-12)}
+	a.width = dots - a.left
+	if st.PrintWidth > 0 {
+		a.width = min(a.width, max(st.PrintWidth, 12))
+	}
+	return a
+}
+
+// target returns the position m leads to from pos, and false if it falls outside the area.
+func (a area) target(m *escpos.Move, pos int) (int, bool) {
+	x := m.Dots
+	if m.Relative {
+		x += pos
+	}
+	return x, x >= 0 && x < a.width
+}
+
+// endsLine reports whether an op of kind k leaves the print position at the start of a line.
+func endsLine(k escpos.Kind) bool {
+	switch k {
+	case escpos.KindInit, escpos.KindFeedLines, escpos.KindFeedDots, escpos.KindCut, escpos.KindBarcode,
+		escpos.KindQR, escpos.KindDrawerKick, escpos.KindBeep:
+		return true
+	}
+	return false
 }
 
 // maxTextLines caps the plain-text render, like maxPaperDots caps the image, so a few bytes of
@@ -55,8 +89,12 @@ type textRenderer struct {
 	maxDots   int
 	st        escpos.Style
 	lines     []string
-	cur       []rune
-	dots      int
+	cur       []rune // current line, from the left margin
+	starts    []int  // dot where each rune of cur starts
+	next      int    // index in cur of the next rune
+	pos       int    // print position in dots from the left margin
+	dots      int    // right edge of the content of the line
+	area      area   // print area of the current line, valid while pending
 	justify   int
 	pending   bool
 	truncated bool
@@ -76,6 +114,8 @@ func (t *textRenderer) op(op escpos.Op) {
 		t.flush()
 	case escpos.KindTab:
 		t.tab()
+	case escpos.KindPosition:
+		t.move(op.Move)
 	case escpos.KindFeedLines:
 		n := op.N
 		if t.pending {
@@ -97,39 +137,83 @@ func (t *textRenderer) op(op escpos.Op) {
 		}
 	case escpos.KindImage:
 		im := op.Image
-		t.marker(fmt.Sprintf("[IMAGE %dx%d]", im.Width*im.ScaleX, im.Height*im.ScaleY))
+		t.block(fmt.Sprintf("[IMAGE %dx%d]", im.Width*im.ScaleX, im.Height*im.ScaleY))
 	case escpos.KindBarcode:
-		t.marker(fmt.Sprintf("[BARCODE %s %q]", op.Barcode.Type, op.Barcode.Data))
+		t.block(fmt.Sprintf("[BARCODE %s %q]", op.Barcode.Type, op.Barcode.Data))
 	case escpos.KindQR:
-		t.marker(fmt.Sprintf("[QR %q]", op.QR.Data))
+		t.block(fmt.Sprintf("[QR %q]", op.QR.Data))
 	case escpos.KindDrawerKick:
 		t.marker(fmt.Sprintf("[DRAWER KICK pin %d]", op.Kick.Pin))
 	case escpos.KindBeep:
 		t.marker(fmt.Sprintf("[BEEP x%d]", op.Beep.Times))
 	}
+	if !t.pending && endsLine(op.Kind) {
+		t.newLine()
+	}
+}
+
+// newLine forgets the current line.
+func (t *textRenderer) newLine() {
+	t.cur, t.starts, t.next, t.pos, t.dots, t.pending = nil, nil, 0, 0, 0, false
+}
+
+// printArea returns the area of the current line, or of the next one if nothing is pending.
+func (t *textRenderer) printArea() area {
+	if t.pending {
+		return t.area
+	}
+	return areaOf(t.st, t.maxDots)
+}
+
+// move changes the print position. Forward it pads with spaces to the 12-dot column of the target, at
+// least one after text; backward the next characters replace the ones there.
+func (t *textRenderer) move(m *escpos.Move) {
+	x, ok := t.printArea().target(m, t.pos)
+	if !ok {
+		return
+	}
+	if x > t.dots {
+		pad := x/12 - len(t.cur)
+		if len(t.cur) > 0 {
+			pad = max(pad, 1)
+		}
+		for i := 0; i < pad; i++ {
+			t.cur, t.starts = append(t.cur, ' '), append(t.starts, min(t.dots+i*12, x))
+		}
+		t.pos, t.dots, t.next = x, x, len(t.cur)
+		return
+	}
+	t.pos, t.next = x, sort.SearchInts(t.starts, x)
 }
 
 // char adds one character, wrapping when the line is full.
 func (t *textRenderer) char(r rune) {
 	cw, _ := cellSize(t.st.Font)
 	w := cw * t.st.Width
-	if t.pending && t.dots+w > t.maxDots {
+	if (t.pending || t.pos > 0) && t.pos+w > t.printArea().width {
 		t.flush()
 	}
 	if !t.pending {
+		t.area = t.printArea()
 		t.pending, t.justify = true, t.st.Justify
 	}
-	t.cur = append(t.cur, r)
-	t.dots += w
+	if t.next == len(t.cur) {
+		t.cur, t.starts = append(t.cur, r), append(t.starts, t.pos)
+	} else if r != ' ' && (r != '_' || t.cur[t.next] == ' ') { // underlining by overprinting keeps the word
+		t.cur[t.next] = r
+	}
+	t.next++
+	t.pos += w
+	t.dots = max(t.dots, t.pos)
 }
 
 // tab pads with spaces to the next tab stop (default every 8 columns).
 func (t *textRenderer) tab() {
 	cw, _ := cellSize(t.st.Font)
-	col := t.dots / cw
+	col := t.pos / cw
 	stops := t.st.Tabs
 	if stops == nil {
-		for c := 8; c < t.maxDots/cw; c += 8 {
+		for c := 8; c < t.printArea().width/cw; c += 8 {
 			stops = append(stops, c)
 		}
 	}
@@ -146,18 +230,20 @@ func (t *textRenderer) tab() {
 // flush ends the current line (an empty line if nothing is pending).
 func (t *textRenderer) flush() {
 	line := string(t.cur)
-	free := (t.maxDots - t.dots) / 12
+	a := t.printArea()
+	free := max(0, a.width-t.dots) / 12
 	switch t.justify {
 	case 1:
 		line = strings.Repeat(" ", free/2) + line
 	case 2:
 		line = strings.Repeat(" ", free) + line
 	}
+	line = strings.Repeat(" ", a.left/12) + line
 	if !t.pending {
 		line = ""
 	}
 	t.add(line)
-	t.cur, t.dots, t.pending = nil, 0, false
+	t.newLine()
 }
 
 // blank adds n empty lines.
@@ -176,17 +262,32 @@ func (t *textRenderer) add(line string) {
 	t.lines = append(t.lines, line)
 }
 
-// marker ends any pending line and adds s on its own line, justified like text.
+// marker ends any pending line and adds s on its own line, justified like text on the whole paper.
 func (t *textRenderer) marker(s string) {
 	if t.pending {
 		t.flush()
 	}
-	free := t.maxDots/12 - len([]rune(s))
-	switch {
-	case free > 0 && t.st.Justify == 1:
-		s = strings.Repeat(" ", free/2) + s
-	case free > 0 && t.st.Justify == 2:
-		s = strings.Repeat(" ", free) + s
+	t.justified(s, area{width: t.maxDots}, 0)
+}
+
+// block ends any pending line and adds s on its own line inside the print area.
+func (t *textRenderer) block(s string) {
+	if t.pending {
+		t.flush()
 	}
-	t.add(s)
+	t.justified(s, areaOf(t.st, t.maxDots), t.pos)
+	t.newLine()
+}
+
+// justified adds s justified in a; left-justified it starts at pos dots.
+func (t *textRenderer) justified(s string, a area, pos int) {
+	pad := pos / 12
+	free := max(0, a.width/12-len([]rune(s)))
+	switch t.st.Justify {
+	case 1:
+		pad = free / 2
+	case 2:
+		pad = free
+	}
+	t.add(strings.Repeat(" ", a.left/12+pad) + s)
 }

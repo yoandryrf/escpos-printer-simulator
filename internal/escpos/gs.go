@@ -121,7 +121,12 @@ func (d *Decoder) gs(b []byte, final bool) (int, *Op) {
 			return 0, nil
 		}
 		return total, warn("GS 8 L", "large graphics not supported")
-	case 'L', 'W', 'P', '$', '\\':
+	case 'L', 'W':
+		if !has(4) {
+			return 0, nil
+		}
+		return 4, d.margin(cmd, le16(b[2], b[3]))
+	case 'P', '$', '\\':
 		if !has(4) {
 			return 0, nil
 		}
@@ -129,6 +134,26 @@ func (d *Decoder) gs(b []byte, final bool) (int, *Op) {
 	default:
 		return 2, warn(name, "unknown command")
 	}
+}
+
+// margin handles GS L (left margin) and GS W (print area width), which only work at the start of a line.
+func (d *Decoder) margin(cmd byte, n int) *Op {
+	name := fmt.Sprintf("GS %c %d", cmd, n)
+	label := " left margin"
+	if cmd == 'W' {
+		label = " print area width"
+	}
+	if d.midLine {
+		op := d.styleOp(name + label)
+		op.Warning = name + ": ignored, not at the start of a line"
+		return op
+	}
+	if cmd == 'W' {
+		d.st.PrintWidth = n
+	} else {
+		d.st.MarginLeft = n
+	}
+	return d.styleOp(name + label)
 }
 
 // gsArg handles GS commands with exactly one parameter byte.

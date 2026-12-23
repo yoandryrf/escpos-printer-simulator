@@ -1,0 +1,107 @@
+package render
+
+import (
+	"strings"
+	"testing"
+
+	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
+)
+
+// blackSpan returns the first and last black columns of in on widthMM paper, and the render warnings.
+func blackSpan(in string, widthMM int) (int, int, []string) {
+	img, warnings := Image(escpos.Decode([]byte(in)), widthMM)
+	first, last := -1, -1
+	for x := 0; x < img.Rect.Dx(); x++ {
+		for y := 0; y < img.Rect.Dy(); y++ {
+			if img.Pix[y*img.Stride+x] == 1 {
+				if first < 0 {
+					first = x
+				}
+				last = x
+			}
+		}
+	}
+	return first, last, warnings
+}
+
+// box is a reversed space: a solid black cell of 12 dots, so its edges are exact.
+const box = "\x1dB\x01 \x1dB\x00"
+
+// bar is an 8x1 black raster image.
+const bar = "\x1dv0\x00\x01\x00\x01\x00\xff"
+
+func TestPositionInImage(t *testing.T) {
+	for name, c := range map[string]struct {
+		in          string
+		mm          int
+		first, last int
+	}{
+		"absolute":                {"\x1b$\x90\x01" + box + "\n", 80, 400, 411},
+		"absolute 58 mm":          {"\x1b$\x2c\x01" + box + "\n", 58, 300, 311},
+		"relative":                {"\x1b$\x64\x00\x1b\\\x05\x00" + box + "\n", 80, 105, 116},
+		"back overprints":         {"\x1b$\x64\x00" + box + "\x1b\\\xf4\xff" + box + "\n", 80, 100, 111},
+		"ends with the line":      {"\x1b$\x64\x00\n" + box + "\n", 80, 0, 11},
+		"margin":                  {"\x1dL\x18\x00" + box + "\n", 80, 24, 35},
+		"absolute from margin":    {"\x1dL\x18\x00\x1b$\x64\x00" + box + "\n", 80, 124, 135},
+		"right in area":           {"\x1dL\x18\x00\x1dW\x2c\x01\x1ba\x02" + box + "\n", 80, 312, 323},
+		"center in area":          {"\x1dL\x18\x00\x1dW\x2c\x01\x1ba\x01" + box + "\n", 80, 168, 179},
+		"width beyond the paper":  {"\x1dL\x18\x00\x1dW\xff\xff\x1ba\x02" + box + "\n", 80, 564, 575},
+		"margin beyond the paper": {"\x1dL\xff\xff" + box + "\n", 80, 564, 575},
+		"image at position":       {"\x1b$\x64\x00" + bar, 80, 100, 107},
+		"image right in area":     {"\x1dL\x18\x00\x1dW\x2c\x01\x1ba\x02" + bar, 80, 316, 323},
+	} {
+		if first, last, w := blackSpan(c.in, c.mm); first != c.first || last != c.last || len(w) != 0 {
+			t.Errorf("%s: black dots %d..%d, warnings %v; want %d..%d", name, first, last, w, c.first, c.last)
+		}
+	}
+}
+
+func TestPositionOutsideAreaIgnored(t *testing.T) {
+	in := box + "\x1b$\x58\x02\x1b\\\x9c\xff" + box + "\n"
+	if first, last, w := blackSpan(in, 80); first != 0 || last != 23 || len(w) != 1 {
+		t.Fatalf("black dots %d..%d, warnings %v", first, last, w)
+	}
+}
+
+func TestPrintWidthWraps(t *testing.T) {
+	if got := text("\x1dL\x18\x00\x1dW\x30\x00abcdef\n", 80); got != "  abcd\n  ef\n" {
+		t.Errorf("text %q", got)
+	}
+	one, two := draw("abcd\n").Bounds().Dy(), draw("\x1dW\x30\x00abcdef\n").Bounds().Dy()
+	if two-one != 30 {
+		t.Errorf("image grew %d dots, want one more line (30)", two-one)
+	}
+}
+
+func TestPositionInText(t *testing.T) {
+	for name, c := range map[string]struct{ in, want string }{
+		"columns":              {"Tea\x1b$\x78\x003.50\nCroissant\x1b$\x78\x002.20\n", "Tea       3.50\nCroissant 2.20\n"},
+		"double width":         {"\x1d!\x10TOT\x1d!\x00\x1b$\x78\x003.50\n", "TOT       3.50\n"},
+		"never glued":          {"abcd\x1b\\\x03\x00ef\n", "abcd ef\n"},
+		"small move back":      {"abcd\x1b\\\xfd\xffef\n", "abcdef\n"},
+		"back overprints":      {"abc\x1b$\x00\x00X\n", "Xbc\n"},
+		"space keeps text":     {"abc\x1b$\x00\x00 Y\n", "aYc\n"},
+		"underline keeps text": {"abc\x1b$\x00\x00___\n", "abc\n"},
+		"margin":               {"\x1dL\x18\x00ab\n", "  ab\n"},
+		"position, no text":    {"\x1b$\x78\x00\nab\n", "\nab\n"},
+		"QR at position":       {"\x1d(k\x04\x001P0x\x1b$\x18\x00\x1d(k\x03\x001Q0", "  [QR \"x\"]\n"},
+		"outside the area":     {"ab\x1b$\xff\xffcd\n", "abcd\n"},
+	} {
+		if got := text(c.in, 80); got != c.want {
+			t.Errorf("%s: got %q want %q", name, got, c.want)
+		}
+	}
+}
+
+func TestManyBadPositionsWarnOnce(t *testing.T) {
+	_, _, w := blackSpan(strings.Repeat("\x1b$\xff\xff", 1000), 80)
+	if len(w) != 1 {
+		t.Fatalf("%d warnings, want 1", len(w))
+	}
+}
+
+func TestImagePushedOffThePaperWarns(t *testing.T) {
+	if _, last, w := blackSpan("\x1b$\x3b\x02"+bar, 80); last != 575 || len(w) != 1 {
+		t.Fatalf("last black dot %d, warnings %v", last, w)
+	}
+}

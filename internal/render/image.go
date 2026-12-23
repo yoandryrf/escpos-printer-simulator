@@ -58,6 +58,7 @@ func (c *canvas) crop(h int) *image.Paletted {
 // item is one element placed on a text line (a glyph or an inline image); y is its top.
 type item struct {
 	w, h int
+	x    int // left edge from the margin, set when placed on a line
 	draw func(c *canvas, x, y int)
 }
 
@@ -67,7 +68,10 @@ type imageRenderer struct {
 	y        int
 	st       escpos.Style
 	line     []item
-	lineDots int
+	pos      int  // print position in dots from the left margin
+	lineEnd  int  // right edge of the items on the line
+	area     area // print area of the current line, valid while pending
+	badMove  bool // a move outside the print area was already reported
 	justify  int
 	upside   bool
 	pending  bool
@@ -115,6 +119,8 @@ func (r *imageRenderer) op(op escpos.Op) {
 		r.flush()
 	case escpos.KindTab:
 		r.tab()
+	case escpos.KindPosition:
+		r.move(op.Move)
 	case escpos.KindFeedLines:
 		n := op.N
 		if r.pending {
@@ -145,18 +151,45 @@ func (r *imageRenderer) op(op escpos.Op) {
 		r.endLine()
 		r.badge(fmt.Sprintf(" BEEP x%d ", op.Beep.Times))
 	}
+	if !r.pending && endsLine(op.Kind) {
+		r.pos = 0
+	}
+}
+
+// printArea returns the area of the current line, or of the next one if nothing is pending.
+func (r *imageRenderer) printArea() area {
+	if r.pending {
+		return r.area
+	}
+	return areaOf(r.st, r.dots)
+}
+
+// move changes the print position; one outside the print area is ignored, as the printer does.
+func (r *imageRenderer) move(m *escpos.Move) {
+	x, ok := r.printArea().target(m, r.pos)
+	if ok {
+		r.pos = x
+		return
+	}
+	if !r.badMove {
+		r.badMove = true
+		r.warnings = append(r.warnings, "print position outside the print area ignored")
+	}
 }
 
 // add places an item on the current line, wrapping first if it does not fit.
 func (r *imageRenderer) add(it item) {
-	if r.pending && r.lineDots+it.w > r.dots {
+	if (r.pending || r.pos > 0) && r.pos+it.w > r.printArea().width {
 		r.flush()
 	}
 	if !r.pending {
+		r.area = r.printArea()
 		r.pending, r.justify, r.upside = true, r.st.Justify, r.st.UpsideDown
 	}
+	it.x = r.pos
 	r.line = append(r.line, it)
-	r.lineDots += it.w
+	r.pos += it.w
+	r.lineEnd = max(r.lineEnd, r.pos)
 }
 
 // endLine flushes the current line only if it has content.
@@ -171,52 +204,58 @@ func (r *imageRenderer) endLine() {
 func (r *imageRenderer) flush() {
 	if !r.pending {
 		r.y += r.st.LineSpacing
+		r.pos = 0
 		return
 	}
 	h := 0
 	for _, it := range r.line {
 		h = max(h, it.h)
 	}
-	items := r.line
-	if r.upside {
-		items = make([]item, len(r.line))
-		for i, it := range r.line {
-			items[len(r.line)-1-i] = it
+	x0 := startX(r.area, r.justify, r.lineEnd)
+	for _, it := range r.line {
+		x := it.x
+		if r.upside {
+			x = r.lineEnd - it.x - it.w
 		}
-	}
-	x := r.startX(r.justify, r.lineDots)
-	for _, it := range items {
-		it.draw(r.c, x, r.y+h-it.h)
-		x += it.w
+		it.draw(r.c, x0+x, r.y+h-it.h)
 	}
 	r.y += max(h, r.st.LineSpacing)
-	r.line, r.lineDots, r.pending = nil, 0, false
+	r.line, r.lineEnd, r.pos, r.pending = nil, 0, 0, false
 }
 
-// startX returns the left edge of an element w dots wide for justification j.
-func (r *imageRenderer) startX(j, w int) int {
+// startX returns the left edge in a of an element w dots wide for justification j.
+func startX(a area, j, w int) int {
 	switch j {
 	case 1:
-		return max(0, (r.dots-w)/2)
+		return a.left + max(0, (a.width-w)/2)
 	case 2:
-		return max(0, r.dots-w)
+		return a.left + max(0, a.width-w)
 	}
-	return 0
+	return a.left
 }
 
-// block prints it on its own rows at the current position.
-func (r *imageRenderer) block(it item, justify int) {
-	it.draw(r.c, r.startX(justify, it.w), r.y)
+// blockX returns the left edge of a block w dots wide printed in st; left-justified it starts at the print position.
+func (r *imageRenderer) blockX(st escpos.Style, w int) int {
+	x := startX(areaOf(st, r.dots), st.Justify, w)
+	if st.Justify == 0 {
+		x += r.pos
+	}
+	return x
+}
+
+// block prints it on its own rows with the justification and margins of st.
+func (r *imageRenderer) block(it item, st escpos.Style) {
+	it.draw(r.c, r.blockX(st, it.w), r.y)
 	r.y += it.h
 }
 
 // tab adds spaces up to the next tab stop (default every 8 columns).
 func (r *imageRenderer) tab() {
 	cw, _ := cellSize(r.st.Font)
-	col := r.lineDots / cw
+	col := r.pos / cw
 	stops := r.st.Tabs
 	if stops == nil {
-		for c := 8; c < r.dots/cw; c += 8 {
+		for c := 8; c < r.printArea().width/cw; c += 8 {
 			stops = append(stops, c)
 		}
 	}
@@ -267,15 +306,20 @@ func (r *imageRenderer) textBlock(s string, st escpos.Style) {
 		for i, ru := range runes {
 			glyphItem(ru, st).draw(c, x0+i*cw, y0)
 		}
-	}}, st.Justify)
+	}}, st)
 }
 
 // image draws a bitmap inline (ESC *) or as its own block (other sources).
 func (r *imageRenderer) image(im *escpos.Image) {
 	sx, sy := max(1, im.ScaleX), max(1, im.ScaleY)
 	w, h := im.Width*sx, im.Height*sy
+	if !im.Inline {
+		r.endLine()
+	}
 	if w > r.dots {
 		r.warnings = append(r.warnings, fmt.Sprintf("%s image is %d dots wide, paper is %d", im.Source, w, r.dots))
+	} else if x := r.blockX(r.st, w); !im.Inline && x+w > r.dots {
+		r.warnings = append(r.warnings, fmt.Sprintf("%s image is %d dots wide and starts at dot %d, paper is %d", im.Source, w, x, r.dots))
 	}
 	it := item{w: w, h: h, draw: func(c *canvas, x0, y0 int) {
 		for y := 0; y < h && y0+y < maxPaperDots; y++ {
@@ -290,8 +334,8 @@ func (r *imageRenderer) image(im *escpos.Image) {
 		r.add(it)
 		return
 	}
-	r.endLine()
-	r.block(it, r.st.Justify)
+	r.block(it, r.st)
+	r.pos = 0
 }
 
 // cut feeds, then draws a dashed line with a centered CUT / PARTIAL CUT label.

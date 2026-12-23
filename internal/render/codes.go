@@ -117,7 +117,7 @@ func (r *imageRenderer) barcode(b *escpos.Barcode) {
 				}
 			}
 		}
-	}}, r.st.Justify)
+	}}, r.st)
 	if b.HRIPos == 2 || b.HRIPos == 3 {
 		r.label(text, b.HRIFont)
 	}
@@ -127,6 +127,7 @@ func (r *imageRenderer) barcode(b *escpos.Barcode) {
 func (r *imageRenderer) label(s string, fnt int) {
 	st := escpos.DefaultStyle()
 	st.Font, st.Justify = fnt, r.st.Justify
+	st.MarginLeft, st.PrintWidth = r.st.MarginLeft, r.st.PrintWidth
 	r.textBlock(s, st)
 }
 
@@ -156,5 +157,5 @@ func (r *imageRenderer) qr(q *escpos.QR) {
 				}
 			}
 		}
-	}}, r.st.Justify)
+	}}, r.st)
 }

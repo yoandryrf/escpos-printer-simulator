@@ -13,6 +13,7 @@ const (
 	KindStyle       Kind = "style"
 	KindConfig      Kind = "config"
 	KindTab         Kind = "tab"
+	KindPosition    Kind = "position"
 	KindCut         Kind = "cut"
 	KindImage       Kind = "image"
 	KindDefineImage Kind = "define_image"
@@ -45,6 +46,8 @@ type Style struct {
 	BarcodeWidth  int   `json:"barcode_width"`
 	HRIPos        int   `json:"hri_pos"`
 	HRIFont       int   `json:"hri_font"`
+	MarginLeft    int   `json:"margin_left,omitempty"`
+	PrintWidth    int   `json:"print_width,omitempty"` // 0 means up to the paper edge
 }
 
 // DefaultStyle is the state after power-on or ESC @. Nil Tabs means the default stop every 8 columns.
@@ -87,6 +90,12 @@ type QR struct {
 	EC    string `json:"ec"`
 }
 
+// Move changes the print position on the current line: to Dots from the left margin, or by Dots if Relative.
+type Move struct {
+	Relative bool `json:"relative,omitempty"`
+	Dots     int  `json:"dots"`
+}
+
 type Kick struct {
 	Pin   int `json:"pin"`
 	OnMs  int `json:"on_ms"`
@@ -119,6 +128,7 @@ type Op struct {
 	Text    string   `json:"text,omitempty"`
 	N       int      `json:"n,omitempty"`
 	Style   *Style   `json:"style,omitempty"`
+	Move    *Move    `json:"move,omitempty"`
 	Image   *Image   `json:"image,omitempty"`
 	Barcode *Barcode `json:"barcode,omitempty"`
 	QR      *QR      `json:"qr,omitempty"`

@@ -1,0 +1,16 @@
+                 COLUMNS
+
+Qty  Item                               Price
+2    Coffee                             3.50
+1    Croissant                          2.20
+12   Orange juice                       48.00
+TOTAL                                   53.70
+
+Relative  right
+        Left margin 96 and width 384: th
+        is text wraps inside the area.
+                    centered
+                                   right
+        [BARCODE CODE39 "AREA"]
+                [QR "x"]
+---- CUT ----

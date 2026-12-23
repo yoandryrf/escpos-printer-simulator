@@ -386,6 +386,7 @@ with socket.create_connection(("127.0.0.1", 9100), timeout=3) as s:
 |---|---|
 | Control | `NUL` (ignored), `LF`, `CR` (ignored), `HT`, `ESC @`, `ESC D` |
 | Text | `ESC !`, `ESC E`, `ESC -`, `ESC G`, `ESC M`, `GS !`, `GS B`, `ESC {`, `ESC a`, `ESC 2`, `ESC 3` |
+| Position | `ESC $`, `ESC \`, `GS L`, `GS W` (1 unit = 1 dot) |
 | Characters | `ESC t` 0 CP437, 2 CP850, 16 WPC1252, 17 CP866, 18 CP852, 19 CP858; `ESC R` 0–12 |
 | Feed / cut | `ESC d`, `ESC J`, `GS V` (0, 1, 48, 49, 65, 66, 97, 98, 103, 104), `ESC i`, `ESC m` |
 | Images | `GS v 0`, `ESC *` (0, 1, 32, 33), `GS *` + `GS /`, `GS ( L` fn 112 + fn 50 |
@@ -423,7 +424,8 @@ go test ./internal/escpos -run '^$' -fuzz FuzzDecoder -fuzztime 60s
 
 Fixtures live in `testdata/synthetic` (generated once with
 `testdata/gen/php/gen.php` — mike42/escpos-php via Composer — and `testdata/gen/py/gen.py` —
-python-escpos in a local venv). Each `.bin` has `.ops.json`, `.txt` and `.png` goldens next to it.
+python-escpos in a local venv), except `layout-columns.bin`, written by hand. Each `.bin` has
+`.ops.json`, `.txt` and `.png` goldens next to it.
 
 ## Known gaps vs real hardware
 
@@ -432,8 +434,8 @@ python-escpos in a local venv). Each `.bin` has `.ops.json`, `.txt` and `.png` g
 - `DLE ENQ` sends no reply (as on Epson).
 - Text uses the JetBrains Mono font (SIL Open Font License, `internal/render/fonts/OFL.txt`) instead of the
   printer's internal font: same columns, different glyphs. Go Mono draws the few symbols it lacks.
-- Not emulated (skipped with a warning): page mode (`ESC L`, `ESC W`, `ESC S`), print position and
-  margins (`ESC $`, `ESC \`, `GS L`, `GS W`, `GS P`), user-defined characters (`ESC &`), kanji mode
+- Not emulated (skipped with a warning): page mode (`ESC L`, `ESC W`, `ESC S`), motion
+  units (`GS P`), user-defined characters (`ESC &`), kanji mode
   (`FS` commands), NV images (`FS p`, `FS q`, `GS ( L` other than fn 112/50, `GS 8 L`),
   PDF417 / MaxiCode / DataMatrix (`GS ( k` cn ≠ 49), UPC-E barcodes (shown as a text marker),
   90° rotation (`ESC V`), reverse feed (`ESC e`).
