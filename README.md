@@ -110,7 +110,7 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
   length, and folding sections for state switches, network failure mode, busy policy, idle timeout,
   "Print test ticket" (also on the empty wall), "Print file" (a raw `.bin`; you can also drop files
   on the page) and "Clear jobs".
-- **Ticket wall** (live over Server-Sent Events, newest first, filter by printer): each receipt drawn
+- **Ticket wall** (live over Server-Sent Events, newest first, filter by printer, search by text): each receipt drawn
   at real dot width (576 or 384 px), with logos, barcodes, QR codes, bold/underline/reverse/size/alignment,
   cut lines and badges for drawer kick and beep. Long tickets are cut with "See full".
 - **Detail panel** (click a ticket): status, time, client IP:port, bytes, duration, end reason, warnings,
@@ -200,6 +200,7 @@ All on the UI port. Errors are `{"error": "..."}` with 400, 403, 404, 408, 413 o
 | `POST /api/printers/{name}/test-ticket` | Send a sample ticket to the printer port (202); 502 if it does not accept the connection |
 | `POST /api/printers/{name}/print` | Print the raw ESC/POS body, at most 2 MB (202); 502 if the printer does not accept the connection |
 | `GET /api/printers/{name}/jobs/wait?count=N&timeout=S` | Block until the printer has N jobs (default 1, timeout 10 s, max 300 s). 200 with the jobs; 408 `{"error","jobs"}` on timeout |
+| `GET /api/jobs?q=text` | Metadata of the newest jobs of all printers whose text contains `q` (at most 100); case, accents and spacing do not matter |
 | `GET /api/jobs/{id}` | Metadata + `raw_base64` + decoded `ops` + plain `text` + `render_warnings` |
 | `GET /api/jobs/{id}/raw` | Raw `.bin` download |
 | `GET /api/jobs/{id}/png` | Receipt PNG |

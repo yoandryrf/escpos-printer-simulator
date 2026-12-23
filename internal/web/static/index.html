@@ -26,6 +26,7 @@
     </div>
     <span id="conn" class="pill" role="status"></span>
     <div class="top-actions">
+      <input type="search" id="search" class="search" data-i18n-aria="search" data-i18n-placeholder="search">
       <label class="filter"><span data-i18n="show"></span>
         <select id="filter"><option value="" data-i18n="allPrinters"></option></select>
       </label>
@@ -59,6 +60,7 @@
         <button type="button" id="empty-test" class="btn" data-i18n="printTest"></button>
         <p class="err" id="empty-err" role="status"></p>
       </div>
+      <p class="empty" id="no-results" role="status" hidden></p>
       <div id="joblist"></div>
     </main>
     <aside id="detail" class="detail" data-i18n-aria="jobDetail" hidden></aside>

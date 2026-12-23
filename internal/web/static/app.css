@@ -34,7 +34,7 @@ code, pre, .mono { font-family: var(--mono); }
 code, pre { font-size: 12px; line-height: 1.4; }
 a { color: var(--accent); }
 input, select, button { font: inherit; color: inherit; }
-select, input[type="text"], input[type="number"] {
+select, input[type="text"], input[type="search"], input[type="number"] {
   height: 30px; background-color: var(--card-2); border: 1px solid var(--border); border-radius: 8px; padding: 0 9px; min-width: 0;
   font-size: 13px; transition: border-color .15s, background-color .15s;
 }
@@ -45,7 +45,7 @@ select {
   background-position: calc(100% - 14px) 50%, calc(100% - 9px) 50%;
   background-size: 5px 5px; background-repeat: no-repeat;
 }
-select:hover, input[type="text"]:hover, input[type="number"]:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
+select:hover, input[type="text"]:hover, input[type="search"]:hover, input[type="number"]:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--border)); }
 select option { background: var(--card); color: var(--text); }
 select:focus-visible, input:focus-visible, button:focus-visible, .job:focus-visible, summary:focus-visible, a:focus-visible {
   outline: 2px solid var(--accent); outline-offset: 2px;
@@ -111,6 +111,7 @@ select:focus-visible, input:focus-visible, button:focus-visible, .job:focus-visi
 .top-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-left: auto; }
 .filter { display: flex; align-items: center; gap: 6px; min-width: 0; color: var(--muted); font-size: 13px; }
 .filter select { max-width: 180px; }
+.search { width: 190px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; background: var(--card-2); }
 .seg button { border: 0; background: transparent; padding: 4px 10px; cursor: pointer; font-size: 13px; color: var(--muted); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); }
@@ -152,7 +153,8 @@ body.sidebar-open .sidebar { display: flex; }
 @media (max-width: 699px) {
   .sidebar, .detail { width: 100%; }
   .brand-text small, .filter > span { display: none; }
-  .top-actions { width: 100%; flex-wrap: nowrap; margin-left: 0; }
+  .top-actions { width: 100%; margin-left: 0; }
+  .search { width: 100%; }
   .filter { flex: 1; }
   .filter select { width: 100%; max-width: none; }
   .top { gap: 8px; padding: 8px 10px; }

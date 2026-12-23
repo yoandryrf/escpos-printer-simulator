@@ -12,6 +12,7 @@ const I18N = {
     noJobs: 'No jobs yet. Send ESC/POS data to a printer port, or try it now:', printTest: 'Print test ticket',
     printFile: 'Print file', dropToPrint: 'Drop to print on {p}',
     reprint: 'Print again on', reprintOn: 'Printer',
+    search: 'Search tickets…', noResults: 'No ticket contains “{q}”.',
     listening: 'listening', notListening: 'not listening', queue: 'queue',
     stateLegend: 'State', failureLegend: 'Network failure', connectionsLegend: 'Connections',
     online: 'Online', cover_open: 'Cover open', paper_near_end: 'Paper near end', paper_out: 'Paper out', drawer_open: 'Drawer open',
@@ -38,6 +39,7 @@ const I18N = {
     noJobs: 'Todavía no hay trabajos. Envía datos ESC/POS al puerto de una impresora, o pruébalo ahora:', printTest: 'Imprimir ticket de prueba',
     printFile: 'Imprimir archivo', dropToPrint: 'Suelta para imprimir en {p}',
     reprint: 'Imprimir otra vez en', reprintOn: 'Impresora',
+    search: 'Buscar tickets…', noResults: 'Ningún ticket contiene «{q}».',
     listening: 'escuchando', notListening: 'sin escuchar', queue: 'cola',
     stateLegend: 'Estado', failureLegend: 'Fallo de red', connectionsLegend: 'Conexiones',
     online: 'En línea', cover_open: 'Tapa abierta', paper_near_end: 'Papel por acabarse', paper_out: 'Sin papel', drawer_open: 'Cajón abierto',
@@ -117,6 +119,7 @@ const HELP = {
     <h3>Top bar</h3>
     <ul>
       <li><b>live / reconnecting</b>: connection of this page to PrinterSim. The wall updates by itself.</li>
+      <li><b>Search tickets</b>: shows only the tickets whose text contains what you type, including old ones no longer on the wall. Accents and capitals do not matter.</li>
       <li><b>Show</b>: filters the jobs by printer.</li>
       <li><b>Auto / ☀ / ☾</b>: theme. Auto follows your system; the choice is remembered.</li>
     </ul>
@@ -183,6 +186,7 @@ const HELP = {
     <h3>Barra superior</h3>
     <ul>
       <li><b>en vivo / reconectando</b>: conexión de esta página con PrinterSim. El muro se actualiza solo.</li>
+      <li><b>Buscar tickets</b>: muestra solo los tickets cuyo texto contiene lo que escribes, incluidos los antiguos que ya no están en el muro. No importan los acentos ni las mayúsculas.</li>
       <li><b>Mostrar</b>: filtra los trabajos por impresora.</li>
       <li><b>Auto / ☀ / ☾</b>: tema. Auto sigue al sistema; la elección se recuerda.</li>
     </ul>
@@ -211,11 +215,12 @@ function setLang(next) {
   applyStaticTexts();
 }
 
-/** Fills elements marked with data-i18n / data-i18n-aria / data-i18n-title, and the help body. */
+/** Fills elements marked with data-i18n / data-i18n-aria / data-i18n-title / data-i18n-placeholder, and the help body. */
 function applyStaticTexts() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-i18n]').forEach((el) => { el.textContent = t(el.dataset.i18n); });
   document.querySelectorAll('[data-i18n-aria]').forEach((el) => el.setAttribute('aria-label', t(el.dataset.i18nAria)));
   document.querySelectorAll('[data-i18n-title]').forEach((el) => el.setAttribute('title', t(el.dataset.i18nTitle)));
+  document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => { el.placeholder = t(el.dataset.i18nPlaceholder); });
   document.getElementById('help-body').innerHTML = HELP[lang];
 }

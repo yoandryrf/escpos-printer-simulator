@@ -3,6 +3,7 @@
 const state = {
   printers: new Map(), jobs: new Map(), filter: '', conn: 'connecting', fresh: new Set(), newAbove: 0, unseen: 0,
   sections: new Map(), open: null, tab: 'receipt', detail: null,
+  query: '', found: null,
 };
 const MAX_JOBS = 200;
 const STATE_FLAGS = ['online', 'cover_open', 'paper_near_end', 'paper_out', 'drawer_open'];
@@ -415,7 +416,44 @@ const clipWatcher = new ResizeObserver((entries) => entries.forEach((e) => {
   if (!card.hidden && card.style.gridRowEnd !== rowSpan(card)) animateLayout(() => placeCard(card));
 }));
 
-/** Adds or updates a job card; new jobs go on top. Refreshes the detail panel when it shows this job. */
+/** Tells whether the wall shows job j with the current printer filter and search. */
+const isShown = (j) => (!state.filter || state.filter === j.printer) && (!state.found || state.found.has(j.id));
+
+/** Applies the printer filter and the search to every card, and says so when nothing matches. */
+function applyFilters() {
+  let shown = 0;
+  for (const card of $('#joblist').children) {
+    card.hidden = !isShown(state.jobs.get(card.id.slice(4)));
+    if (!card.hidden) shown++;
+  }
+  const none = $('#no-results');
+  none.hidden = !state.found || shown > 0;
+  none.textContent = t('noResults').replace('{q}', state.query);
+}
+
+/** Runs the search in the box on the server, which also knows tickets the wall no longer holds. */
+async function runSearch() {
+  const q = $('#search').value.trim();
+  state.query = q;
+  const jobs = q ? await api('GET', '/api/jobs?q=' + encodeURIComponent(q)) : null;
+  if (state.query !== q) return; // a newer search is running
+  state.found = jobs && new Set(jobs.map((j) => j.id));
+  animateLayout(() => {
+    (jobs || []).filter((j) => !state.jobs.has(j.id)).forEach(upsertJob);
+    trimJobs();
+    applyFilters();
+  });
+}
+
+let searchTimer = 0;
+
+/** Runs the search shortly after the last call, so typing does not send one per key. */
+function searchSoon() {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => runSearch().catch((e) => { $('#no-results').hidden = false; $('#no-results').textContent = e.message; }), 250);
+}
+
+/** Adds or updates a job card, newest on top. Refreshes the detail panel when it shows this job. */
 function upsertJob(j) {
   state.jobs.set(j.id, j);
   let card = document.getElementById('job-' + j.id);
@@ -429,11 +467,12 @@ function upsertJob(j) {
     card.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openDetail(j.id); }
     });
-    $('#joblist').prepend(card);
+    const older = [...$('#joblist').children].find((c) => state.jobs.get(c.id.slice(4))?.started_at <= j.started_at);
+    $('#joblist').insertBefore(card, older || null);
     clipWatcher.observe(card);
   }
   card.dataset.printer = j.printer;
-  card.hidden = !!state.filter && state.filter !== j.printer;
+  card.hidden = !isShown(j);
   card.classList.toggle('fresh', state.fresh.has(j.id));
   card.setAttribute('aria-current', String(state.open === j.id));
   card.setAttribute('aria-label', `${j.printer} ${t('st_' + j.status)} ${new Date(j.started_at).toLocaleTimeString()}`);
@@ -599,8 +638,9 @@ function hexDump(b64) {
   return lines.join('\n');
 }
 
-/** Keeps at most MAX_JOBS cards, dropping the oldest; closes the detail panel if its job goes. */
+/** Keeps at most MAX_JOBS cards (more while a search shows old ones), dropping the oldest; closes the detail panel if its job goes. */
 function trimJobs() {
+  if (state.found) return;
   const cards = $('#joblist').children;
   while (cards.length > MAX_JOBS) {
     const last = cards[cards.length - 1];
@@ -637,6 +677,7 @@ function retranslate() {
   setSidebar(document.body.classList.contains('sidebar-open'));
   state.printers.forEach(renderPrinter);
   [...state.jobs.values()].forEach(upsertJob);
+  applyFilters();
   renderNewPill();
 }
 
@@ -817,9 +858,15 @@ function connect() {
     if (isNew) announceJob(j);
   });
   for (const type of ['job.finished', 'job.updated']) {
-    es.addEventListener(type, (e) => animateLayout(() => upsertJob(JSON.parse(e.data))));
+    es.addEventListener(type, (e) => {
+      animateLayout(() => upsertJob(JSON.parse(e.data)));
+      if (state.query) searchSoon();
+    });
   }
-  es.addEventListener('job.deleted', (e) => animateLayout(() => removeJobsOf(JSON.parse(e.data).printer)));
+  es.addEventListener('job.deleted', (e) => animateLayout(() => {
+    removeJobsOf(JSON.parse(e.data).printer);
+    applyFilters();
+  }));
 }
 
 /** Loads printers and recent jobs, then starts the live stream. */
@@ -827,10 +874,9 @@ async function init() {
   initChrome();
   $('#filter').addEventListener('change', (e) => {
     state.filter = e.target.value;
-    animateLayout(() => {
-      for (const card of $('#joblist').children) card.hidden = !!state.filter && state.filter !== card.dataset.printer;
-    });
+    animateLayout(applyFilters);
   });
+  $('#search').addEventListener('input', searchSoon);
   initNewJobAlerts();
   initDrop();
   connect();

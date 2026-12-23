@@ -52,6 +52,7 @@ func New(store *jobstore.Store, bus *events.Bus, printers []*printer.Printer, al
 	s.mux.Handle("GET /", http.FileServerFS(static))
 	s.mux.HandleFunc("GET /api/printers", s.listPrinters)
 	s.mux.HandleFunc("GET /api/printers/{name}/jobs", s.listJobs)
+	s.mux.HandleFunc("GET /api/jobs", s.searchJobs)
 	s.mux.HandleFunc("GET /api/jobs/{id}", s.getJob)
 	s.mux.HandleFunc("GET /api/jobs/{id}/raw", s.rawJob)
 	s.mux.HandleFunc("GET /api/jobs/{id}/png", s.pngJob)
