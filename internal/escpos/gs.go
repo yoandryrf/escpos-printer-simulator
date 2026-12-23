@@ -276,6 +276,9 @@ func (d *Decoder) qrCmd(p []byte) *Op {
 		if d.qr.Data == "" {
 			return warn("GS ( k print QR", "no QR data stored")
 		}
+		if d.printed += len(d.qr.Data); d.printed > maxPrintedData {
+			return warn("GS ( k print QR", "too much QR and PDF417 data in one job")
+		}
 		q := d.qr
 		return &Op{Kind: KindQR, Name: "GS ( k print QR", QR: &q, Style: d.style()}
 	default:
@@ -302,7 +305,7 @@ func (d *Decoder) pdf417Cmd(p []byte) *Op {
 			return warn("GS ( k print PDF417", "no PDF417 data stored")
 		}
 		if d.printed += len(s.Data); d.printed > maxPrintedData {
-			return warn("GS ( k print PDF417", "too much PDF417 data in one job")
+			return warn("GS ( k print PDF417", "too much QR and PDF417 data in one job")
 		}
 		symbol := *s
 		return &Op{Kind: KindPDF417, Name: "GS ( k print PDF417", PDF417: &symbol, Style: d.style()}

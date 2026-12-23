@@ -157,20 +157,40 @@ func repeatedSymbol(cn string) []escpos.Op {
 	return escpos.Decode([]byte(k("P0"+strings.Repeat("\x01", 60000)) + strings.Repeat(k("Q0"), 7000)))
 }
 
-func TestRepeatedPDF417DataIsLimited(t *testing.T) {
-	ops := repeatedSymbol("0")
-	size := 0
-	for _, op := range ops {
-		if op.PDF417 != nil {
-			size += len(op.PDF417.Data)
+func TestRepeatedSymbolDataIsLimited(t *testing.T) {
+	for name, cn := range map[string]string{"PDF417": "0", "QR": "1"} {
+		ops := repeatedSymbol(cn)
+		size := 0
+		for _, op := range ops {
+			if op.PDF417 != nil {
+				size += len(op.PDF417.Data)
+			}
+			if op.QR != nil {
+				size += len(op.QR.Data)
+			}
+		}
+		text := len(Text(ops, 80))
+		t.Logf("%s: %d bytes in ops, %d of text", name, size, text)
+		if size == 0 || size > 2<<20 || text > 8<<20 {
+			t.Errorf("%s: a small job must not grow this much", name)
+		}
+		if ops[len(ops)-1].Warning == "" {
+			t.Errorf("%s: symbols past the limit must warn", name)
 		}
 	}
-	text := len(Text(ops, 80))
-	t.Logf("%d MB in ops, %d MB of text", size>>20, text>>20)
-	if size > 2<<20 || text > 8<<20 {
-		t.Error("a small job must not grow this much")
-	}
-	if ops[len(ops)-1].Warning == "" {
-		t.Error("symbols past the limit must warn")
+}
+
+func TestManyQRAreFast(t *testing.T) {
+	job := "\x1d(k\xd3\x07" + "1P0" + strings.Repeat("q", 2000) + "\x1d(k\x03\x001C\x01" + strings.Repeat("\x1d(k\x03\x001Q0", 49000)
+	small := strings.Replace(job, "\xd3\x07"+"1P0"+strings.Repeat("q", 2000), "\x17\x00"+"1P0"+strings.Repeat("q", 20), 1)
+	for name, in := range map[string]string{"big": job, "small": small} {
+		ops := escpos.Decode([]byte(in))
+		start := time.Now()
+		Image(ops, 80)
+		e := time.Since(start)
+		t.Logf("%s: rendered in %v", name, e)
+		if e > 2*time.Second {
+			t.Errorf("%s: took %v", name, e)
+		}
 	}
 }

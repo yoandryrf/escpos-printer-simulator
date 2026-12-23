@@ -8,6 +8,8 @@ import (
 	"image/png"
 	"strings"
 
+	"github.com/boombuler/barcode"
+
 	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
 )
 
@@ -79,8 +81,10 @@ type imageRenderer struct {
 	justify  int
 	upside   bool
 	pending  bool
-	drawn    int  // dots covered by line items so far
-	full     bool // the maxOverprint budget is spent; nothing more is drawn
+	drawn    int             // dots covered by line items so far
+	qrKey    string          // level and data of qrCode
+	qrCode   barcode.Barcode // last QR drawn: a big one is slow to encode and a job can repeat it
+	full     bool            // the maxOverprint budget is spent; nothing more is drawn
 	warnings []string
 }
 

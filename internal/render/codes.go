@@ -134,7 +134,15 @@ func (r *imageRenderer) label(s string, fnt int) {
 
 // qr draws a QR symbol with Size dots per module.
 func (r *imageRenderer) qr(q *escpos.QR) {
-	code, err := qr.Encode(q.Data, qrLevels[q.EC], qr.Auto)
+	if r.y >= maxPaperDots {
+		return // past the end of the paper: a job can hold thousands of these
+	}
+	key := q.EC + q.Data
+	code, err := r.qrCode, error(nil)
+	if code == nil || key != r.qrKey {
+		code, err = qr.Encode(q.Data, qrLevels[q.EC], qr.Auto)
+		r.qrKey, r.qrCode = key, code
+	}
 	if err != nil {
 		r.warnings = append(r.warnings, fmt.Sprintf("QR %q: %v", q.Data, err))
 		r.label("[QR]", 1)
