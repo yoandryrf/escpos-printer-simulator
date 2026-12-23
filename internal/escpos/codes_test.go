@@ -35,8 +35,35 @@ func TestQR(t *testing.T) {
 	if ops := Decode([]byte("\x1d(k\x03\x001Q0")); ops[0].Warning == "" {
 		t.Fatal("print without data must warn")
 	}
-	if ops := Decode([]byte("\x1d(k\x03\x000A0")); ops[0].Warning == "" {
-		t.Fatal("PDF417 must warn")
+	if ops := Decode([]byte("\x1d(k\x03\x002A0")); ops[0].Warning == "" {
+		t.Fatal("MaxiCode must warn")
+	}
+}
+
+func TestPDF417(t *testing.T) {
+	store, print := "\x1d(k\x07\x000P0data", "\x1d(k\x03\x000Q0"
+	last := func(in string) Op { ops := Decode([]byte(in)); return ops[len(ops)-1] }
+	if op := last(store + print); op.Kind != KindPDF417 || *op.PDF417 != (PDF417{Data: "data", Width: 3, RowHeight: 3, Ratio: 1}) {
+		t.Fatalf("defaults: %+v %+v", op, op.PDF417)
+	}
+	set := "\x1d(k\x03\x000A\x05\x1d(k\x03\x000B\x09\x1d(k\x03\x000C\x02\x1d(k\x03\x000D\x04\x1d(k\x04\x000E04\x1d(k\x03\x000F\x00"
+	want := PDF417{Data: "data", Columns: 5, Rows: 9, Width: 2, RowHeight: 4, Level: 4}
+	if op := last(set + store + print); op.PDF417 == nil || *op.PDF417 != want {
+		t.Fatalf("settings: %+v", op.PDF417)
+	}
+	for _, bad := range []string{"A\x1f", "B\x02", "C\x01", "D\x09", "E09", "E1\x29", "E", "F\x01", "R0"} {
+		cmd := "\x1d(k" + string(rune(len(bad)+1)) + "\x000" + bad
+		if op := last(set + cmd); op.Warning == "" {
+			t.Errorf("%q must warn", bad)
+		}
+		if op := last(set + store + cmd + print); op.PDF417 == nil || *op.PDF417 != want {
+			t.Errorf("%q changed the settings: %+v", bad, op.PDF417)
+		}
+	}
+	for _, in := range []string{print, store + "\x1b@" + print} {
+		if op := last(in); op.Warning == "" {
+			t.Errorf("%q: printing without data must warn", in)
+		}
 	}
 }
 

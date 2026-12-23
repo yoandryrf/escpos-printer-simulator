@@ -150,6 +150,9 @@ func (r *imageRenderer) op(op escpos.Op) {
 	case escpos.KindQR:
 		r.endLine()
 		r.qr(op.QR)
+	case escpos.KindPDF417:
+		r.endLine()
+		r.pdf417(op.PDF417)
 	case escpos.KindCut:
 		r.endLine()
 		r.cut(op.Cut)

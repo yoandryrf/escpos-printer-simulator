@@ -132,3 +132,17 @@ func TestWideImagesAreFast(t *testing.T) {
 		t.Fatalf("took %v", e)
 	}
 }
+
+func TestManyPDF417AreFast(t *testing.T) {
+	job := "\x1d(k\x0a\x07" + "0P0" + strings.Repeat("Receipt", 257)[:1799] + "\x1d(k\x03\x000C\x02" + strings.Repeat("\x1d(k\x03\x000Q0", 49000)
+	for name, in := range map[string]string{"too big": job, "printed": strings.Replace(job, strings.Repeat("Receipt", 100), "", 1)} {
+		ops := escpos.Decode([]byte(in))
+		start := time.Now()
+		Image(ops, 80)
+		e := time.Since(start)
+		t.Logf("%s: rendered in %v", name, e)
+		if e > 2*time.Second {
+			t.Errorf("%s: took %v", name, e)
+		}
+	}
+}

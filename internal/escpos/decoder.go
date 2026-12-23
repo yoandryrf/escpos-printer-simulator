@@ -16,6 +16,7 @@ type Decoder struct {
 	off        int
 	st         Style
 	qr         QR
+	pdf417     PDF417
 	downloaded *Image
 	graphics   *Image
 	logos      Logos           // non-volatile memory
@@ -42,6 +43,7 @@ func Decode(data []byte) []Op {
 func (d *Decoder) reset() {
 	d.st = DefaultStyle()
 	d.qr = QR{Model: 2, Size: 3, EC: "L"}
+	d.pdf417 = PDF417{Width: 3, RowHeight: 3, Ratio: 1}
 }
 
 // Feed appends p and returns every op that is now complete.
@@ -90,7 +92,7 @@ func (d *Decoder) trackLine(op *Op) {
 		d.midLine = d.midLine || op.Move.Dots != 0
 	case KindImage:
 		d.midLine = op.Image.Inline
-	case KindInit, KindLF, KindFeedLines, KindFeedDots, KindCut, KindBarcode, KindQR, KindMissingLogo, KindDrawerKick, KindBeep:
+	case KindInit, KindLF, KindFeedLines, KindFeedDots, KindCut, KindBarcode, KindQR, KindPDF417, KindMissingLogo, KindDrawerKick, KindBeep:
 		d.midLine = false
 	}
 }

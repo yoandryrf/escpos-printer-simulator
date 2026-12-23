@@ -15,6 +15,7 @@ import (
 	"github.com/boombuler/barcode/twooffive"
 
 	"github.com/yoandryrf/escpos-printer-simulator/internal/escpos"
+	"github.com/yoandryrf/escpos-printer-simulator/internal/pdf417"
 )
 
 var qrLevels = map[string]qr.ErrorCorrectionLevel{"L": qr.L, "M": qr.M, "Q": qr.Q, "H": qr.H}
@@ -154,6 +155,33 @@ func (r *imageRenderer) qr(q *escpos.QR) {
 					for x := 0; x < s; x++ {
 						c.set(x0+mx*s+x, y0+my*s+y, true)
 					}
+				}
+			}
+		}
+	}}, r.st)
+}
+
+// pdf417 draws a PDF417 symbol, or a label if it does not fit, which a printer leaves blank.
+func (r *imageRenderer) pdf417(p *escpos.PDF417) {
+	if r.y >= maxPaperDots {
+		return // past the end of the paper: a job can hold thousands of these
+	}
+	columns := 0
+	for area := r.printArea().width / p.Width; pdf417.Width(columns+1) <= area; {
+		columns++
+	}
+	rows, err := pdf417.Encode(p.Data, pdf417.Options{Columns: p.Columns, Rows: p.Rows, MaxColumns: columns, Level: p.Level, Ratio: p.Ratio})
+	if err != nil {
+		r.warnings = append(r.warnings, fmt.Sprintf("PDF417 not printed: %v", err))
+		r.label("[PDF417]", 1)
+		return
+	}
+	w, h := len(rows[0])*p.Width, p.RowHeight*p.Width
+	r.block(item{w: w, h: len(rows) * h, draw: func(c *canvas, x0, y0 int) {
+		for y := 0; y < len(rows)*h; y++ {
+			for x := 0; x < w; x++ {
+				if rows[y/h][x/p.Width] {
+					c.set(x0+x, y0+y, true)
 				}
 			}
 		}

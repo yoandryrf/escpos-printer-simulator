@@ -52,7 +52,7 @@ func (a area) target(m *escpos.Move, pos int) (int, bool) {
 func endsLine(k escpos.Kind) bool {
 	switch k {
 	case escpos.KindInit, escpos.KindFeedLines, escpos.KindFeedDots, escpos.KindCut, escpos.KindBarcode,
-		escpos.KindQR, escpos.KindMissingLogo, escpos.KindDrawerKick, escpos.KindBeep:
+		escpos.KindQR, escpos.KindPDF417, escpos.KindMissingLogo, escpos.KindDrawerKick, escpos.KindBeep:
 		return true
 	}
 	return false
@@ -144,6 +144,8 @@ func (t *textRenderer) op(op escpos.Op) {
 		t.block(fmt.Sprintf("[BARCODE %s %q]", op.Barcode.Type, op.Barcode.Data))
 	case escpos.KindQR:
 		t.block(fmt.Sprintf("[QR %q]", op.QR.Data))
+	case escpos.KindPDF417:
+		t.block(fmt.Sprintf("[PDF417 %q]", op.PDF417.Data))
 	case escpos.KindDrawerKick:
 		t.marker(fmt.Sprintf("[DRAWER KICK pin %d]", op.Kick.Pin))
 	case escpos.KindBeep:

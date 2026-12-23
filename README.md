@@ -111,7 +111,7 @@ through DNS rebinding). Add the names you use with `--allowed-hosts`, for exampl
   "Print test ticket" (also on the empty wall), "Print file" (a raw `.bin`; you can also drop files
   on the page) and "Clear jobs".
 - **Ticket wall** (live over Server-Sent Events, newest first, filter by printer, search by text): each receipt drawn
-  at real dot width (576 or 384 px), with logos, barcodes, QR codes, bold/underline/reverse/size/alignment,
+  at real dot width (576 or 384 px), with logos, barcodes, QR and PDF417 codes, bold/underline/reverse/size/alignment,
   cut lines and badges for drawer kick and beep. Long tickets are cut with "See full".
 - **Detail panel** (click a ticket): status, time, client IP:port, bytes, duration, end reason, warnings,
   the full receipt, the **Commands** tab (every decoded command with its offset and hex, next to a hex
@@ -409,6 +409,7 @@ with socket.create_connection(("127.0.0.1", 9100), timeout=3) as s:
 | Logos | `FS q`, `FS p`, `GS ( L` / `GS 8 L` fn 65, 66, 67, 69 (see [Logos](#logos-stored-in-the-printer)) |
 | Barcodes | `GS k` (UPC-A, EAN13, EAN8, CODE39, ITF, CODABAR, CODE93, CODE128), `GS h`, `GS w`, `GS H`, `GS f` |
 | QR | `GS ( k` cn 49: model, size, error level, store, print |
+| PDF417 | `GS ( k` cn 48: columns, rows, module width, row height, error level or ratio, store, print |
 | Events | `ESC p`, `DLE DC4 1`, `ESC B`, `ESC ( A` |
 | Status | `DLE EOT`, `DLE ENQ`, `GS a`, `GS I`, `GS r`, `ESC v` |
 
@@ -441,7 +442,7 @@ go test ./internal/escpos -run '^$' -fuzz FuzzDecoder -fuzztime 60s
 
 Fixtures live in `testdata/synthetic` (generated once with
 `testdata/gen/php/gen.php` — mike42/escpos-php via Composer — and `testdata/gen/py/gen.py` —
-python-escpos in a local venv), except `layout-columns.bin` and `logos.bin`, written by hand. Each `.bin` has
+python-escpos in a local venv), except `layout-columns.bin`, `logos.bin` and `pdf417.bin`, written by hand. Each `.bin` has
 `.ops.json`, `.txt` and `.png` goldens next to it.
 
 ## Report a problem
@@ -459,8 +460,9 @@ If a ticket looks wrong, [open an issue](https://github.com/yoandryrf/escpos-pri
 - Not emulated (skipped with a warning): page mode (`ESC L`, `ESC W`, `ESC S`), motion
   units (`GS P`), user-defined characters (`ESC &`), kanji mode
   (`FS` commands), other `GS ( L` functions (key lists, column format, RAM graphics),
-  PDF417 / MaxiCode / DataMatrix (`GS ( k` cn ≠ 49), UPC-E barcodes (shown as a text marker),
+  truncated PDF417 (drawn in full), MaxiCode / DataMatrix and other 2D codes (`GS ( k` cn ≠ 48, 49), UPC-E barcodes (shown as a text marker),
   90° rotation (`ESC V`), reverse feed (`ESC e`).
+- A PDF417 symbol that does not fit shows `[PDF417]` and adds a line to `render_warnings` in the API; a real printer prints nothing.
 - QR model 1 and Micro QR are drawn as model 2.
 - `GS a` (ASB) applies to the connection that sent it and is reset when that connection ends.
 - Images wider than the paper are clipped at the paper edge, like a real printer.

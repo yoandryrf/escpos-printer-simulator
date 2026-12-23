@@ -238,14 +238,17 @@ func (d *Decoder) barcode(b []byte, final bool) (int, *Op) {
 		HRIPos: d.st.HRIPos, HRIFont: d.st.HRIFont}}
 }
 
-// qrCmd handles GS ( k with p = cn fn params...; only cn 49 (QR) is emulated.
+// qrCmd handles GS ( k with p = cn fn params...; cn 48 is PDF417 and cn 49 is QR; others are not emulated.
 func (d *Decoder) qrCmd(p []byte) *Op {
 	if len(p) < 2 {
 		return warn("GS ( k", "missing cn/fn")
 	}
 	cn, fn := p[0], p[1]
+	if cn == 48 {
+		return d.pdf417Cmd(p)
+	}
 	if cn != 49 {
-		return warn(fmt.Sprintf("GS ( k cn=%d", cn), "only QR (cn=49) is supported")
+		return warn(fmt.Sprintf("GS ( k cn=%d", cn), "only PDF417 (cn=48) and QR (cn=49) are supported")
 	}
 	arg := byte(0)
 	if len(p) > 2 {
@@ -278,6 +281,60 @@ func (d *Decoder) qrCmd(p []byte) *Op {
 	default:
 		return warn(fmt.Sprintf("GS ( k fn=%d", fn), "not supported")
 	}
+}
+
+// pdf417Cmd handles the PDF417 functions of GS ( k. Like a printer, it ignores values out of range.
+func (d *Decoder) pdf417Cmd(p []byte) *Op {
+	fn := p[1]
+	s := &d.pdf417
+	config := func(name string, v int) *Op {
+		return &Op{Kind: KindConfig, Name: fmt.Sprintf("GS ( k PDF417 %s %d", name, v)}
+	}
+	switch fn {
+	case 80:
+		s.Data = ""
+		if len(p) > 3 {
+			s.Data = string(p[3:])
+		}
+		return &Op{Kind: KindConfig, Name: fmt.Sprintf("GS ( k PDF417 store %d bytes", len(s.Data))}
+	case 81:
+		if s.Data == "" {
+			return warn("GS ( k print PDF417", "no PDF417 data stored")
+		}
+		symbol := *s
+		return &Op{Kind: KindPDF417, Name: "GS ( k print PDF417", PDF417: &symbol, Style: d.style()}
+	}
+	arg := -1
+	if len(p) > 2 {
+		arg = int(p[2])
+	}
+	switch {
+	case fn == 65 && arg >= 0 && arg <= 30:
+		s.Columns = arg
+		return config("columns", arg)
+	case fn == 66 && (arg == 0 || arg >= 3 && arg <= 90):
+		s.Rows = arg
+		return config("rows", arg)
+	case fn == 67 && arg >= 2 && arg <= 8:
+		s.Width = arg
+		return config("module width", arg)
+	case fn == 68 && arg >= 2 && arg <= 8:
+		s.RowHeight = arg
+		return config("row height", arg)
+	case fn == 69 && arg == 48 && len(p) > 3 && p[3] >= 48 && p[3] <= 56:
+		s.Level, s.Ratio = int(p[3])-48, 0
+		return config("error level", s.Level)
+	case fn == 69 && arg == 49 && len(p) > 3 && p[3] >= 1 && p[3] <= 40:
+		s.Ratio = int(p[3])
+		return config("error ratio", s.Ratio)
+	case fn == 70 && arg == 0:
+		return config("options", 0)
+	case fn == 70 && arg == 1:
+		return warn("GS ( k PDF417 options 1", "truncated PDF417 is not supported, the full symbol is printed")
+	case fn >= 65 && fn <= 70:
+		return warn(fmt.Sprintf("GS ( k PDF417 fn=%d", fn), "value out of range")
+	}
+	return warn(fmt.Sprintf("GS ( k PDF417 fn=%d", fn), "not supported")
 }
 
 // graphicsCmd handles GS ( L with p = m fn params...; fn 112 stores, fn 2/50 prints,

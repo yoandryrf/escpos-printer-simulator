@@ -1,0 +1,12 @@
+                   Automatic
+     [PDF417 "https://example.com/r/1042"]
+
+               3 columns, level 4
+       [PDF417 "Order 1042, total 28.71"]
+
+                  Small, long
+[PDF417 "Receipt 0001-00001042; date 2026-12-22; total 28.71; tax 2.61\nReceipt 0001-00001042; date 2026-12-22; total 28.71; tax 2.61\nReceipt 0001-00001042; date 2026-12-22; total 28.71; tax 2.61\nReceipt 0001-00001042; date 2026-12-22; total 28.71; tax 2.61\n"]
+
+                    Too wide
+                  [PDF417 "x"]
+---- CUT ----

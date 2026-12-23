@@ -20,6 +20,7 @@ const (
 	KindMissingLogo Kind = "missing_logo" // Text names the logo
 	KindBarcode     Kind = "barcode"
 	KindQR          Kind = "qr"
+	KindPDF417      Kind = "pdf417"
 	KindDrawerKick  Kind = "drawer_kick"
 	KindBeep        Kind = "beep"
 	KindStatusQuery Kind = "status_query"
@@ -91,6 +92,17 @@ type QR struct {
 	EC    string `json:"ec"`
 }
 
+// PDF417 is a stored PDF417 symbol at print time.
+type PDF417 struct {
+	Data      string `json:"data"`
+	Columns   int    `json:"columns"` // 0 for automatic, like Rows
+	Rows      int    `json:"rows"`
+	Width     int    `json:"width"`      // dots per module
+	RowHeight int    `json:"row_height"` // in module widths
+	Level     int    `json:"level"`      // error correction level, used if Ratio is 0
+	Ratio     int    `json:"ratio"`      // error correction words per 10 data words
+}
+
 // Move changes the print position on the current line: to Dots from the left margin, or by Dots if Relative.
 type Move struct {
 	Relative bool `json:"relative,omitempty"`
@@ -133,6 +145,7 @@ type Op struct {
 	Image   *Image   `json:"image,omitempty"`
 	Barcode *Barcode `json:"barcode,omitempty"`
 	QR      *QR      `json:"qr,omitempty"`
+	PDF417  *PDF417  `json:"pdf417,omitempty"`
 	Kick    *Kick    `json:"kick,omitempty"`
 	Beep    *Beep    `json:"beep,omitempty"`
 	Cut     *Cut     `json:"cut,omitempty"`
