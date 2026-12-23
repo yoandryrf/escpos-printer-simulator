@@ -2,11 +2,13 @@ package printer
 
 import (
 	"context"
+	"errors"
 	"io"
 	"log/slog"
 	"net"
 	"os"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 
@@ -140,6 +142,9 @@ func TestBusyRefuseResetsSecondClient(t *testing.T) {
 	a.Write([]byte("busy"))
 	time.Sleep(50 * time.Millisecond)
 	b, err := net.Dial("tcp", p.Addr())
+	if errors.Is(err, syscall.ECONNRESET) {
+		return // reset before Dial returned
+	}
 	if err != nil {
 		t.Fatal(err)
 	}
