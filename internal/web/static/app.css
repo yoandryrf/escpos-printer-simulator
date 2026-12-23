@@ -249,7 +249,7 @@ body.sidebar-open .sidebar { display: flex; }
   background: linear-gradient(-45deg, transparent 5px, #fff 0) 0 0 / 10px 7px repeat-x, linear-gradient(45deg, transparent 5px, #fff 0) 0 0 / 10px 7px repeat-x;
 }
 .ticket { position: relative; background: #fff; padding: 12px 12px 4px; overflow: hidden; }
-.ticket img { display: block; width: 100%; height: auto; image-rendering: pixelated; }
+.ticket img { display: block; width: 100%; height: auto; }
 .job .ticket { max-height: 400px; }
 .ticket .more { display: none; }
 .ticket.clipped .more {

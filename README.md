@@ -421,7 +421,8 @@ python-escpos in a local venv). Each `.bin` has `.ops.json`, `.txt` and `.png` g
 - `blackhole` and handshake delays need the OS firewall (see above).
 - A real Epson also interprets `DLE EOT` inside image data; printersim respects the image length.
 - `DLE ENQ` sends no reply (as on Epson).
-- Text uses the Go Mono font instead of the printer's internal font: same columns, different glyphs.
+- Text uses the JetBrains Mono font (SIL Open Font License, `internal/render/fonts/OFL.txt`) instead of the
+  printer's internal font: same columns, different glyphs. Go Mono draws the few symbols it lacks.
 - Not emulated (skipped with a warning): page mode (`ESC L`, `ESC W`, `ESC S`), print position and
   margins (`ESC $`, `ESC \`, `GS L`, `GS W`, `GS P`), user-defined characters (`ESC &`), kanji mode
   (`FS` commands), NV images (`FS p`, `FS q`, `GS ( L` other than fn 112/50, `GS 8 L`),
