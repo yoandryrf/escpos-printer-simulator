@@ -14,6 +14,7 @@ const REDUCED = window.matchMedia('(prefers-reduced-motion: reduce)');
 const FRESH_MS = 10000;
 const TOAST_MS = 5000;
 const MAX_TOASTS = 3;
+const DOWNLOAD_ICON = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3v9.5M6 8.5l4 4 4-4M3.5 13v3.5h13V13"/></svg>';
 
 const $ = (sel, root = document) => root.querySelector(sel);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -582,8 +583,8 @@ function renderDetail() {
       <div class="tab-panel" role="tabpanel"></div>
       <div data-warnings>${warningsView(j.warnings || [])}</div>
       <div class="downloads">
-        <a class="btn" href="/api/jobs/${id}/raw" download="${esc(j.id)}.bin">↓ .bin</a>
-        <a class="btn" data-png href="${pngUrl(j, previewWidth(j))}" download="${esc(j.id)}.png">↓ .png</a>
+        <a class="btn" href="/api/jobs/${id}/raw" download="${esc(j.id)}.bin">${DOWNLOAD_ICON}.bin</a>
+        <a class="btn" data-png href="${pngUrl(j, previewWidth(j))}" download="${esc(j.id)}.png">${DOWNLOAD_ICON}.png</a>
       </div>
       <div class="reprint">
         <button type="button" class="btn" data-reprint>${t('reprint')}</button>
